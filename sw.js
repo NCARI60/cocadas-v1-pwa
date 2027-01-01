@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cocadas-v1-cache-v2';
+const CACHE_NAME = 'cocadas-v1-cache-v3';
 const APP_SHELL = [
   './index.html',
   './prescoc_mobile.html',
@@ -26,8 +26,18 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   const url = req.url || '';
-  // Never cache Google Apps Script / Sheets API calls
   if (req.method !== 'GET' || url.includes('script.google.com') || url.includes('googleapis.com')) {
+    return;
+  }
+  // Network-first for HTML so GitHub Pages updates always appear immediately
+  if (req.mode === 'navigate' || url.endsWith('.html') || url.endsWith('/')) {
+    event.respondWith(
+      fetch(req).then(resp => {
+        const copy = resp.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(req, copy)).catch(() => {});
+        return resp;
+      }).catch(() => caches.match(req))
+    );
     return;
   }
   event.respondWith(

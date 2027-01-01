@@ -536,7 +536,11 @@
       <div class="login-brand">
         <div class="login-logo">C</div>
         <h1>Cocadas V 1.0</h1>
-        <p>Inspección de neumáticos y cortes · Offline-first + Google Sheets & Drive</p>
+        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.3</span></p>
+        <div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surface-alt);border:1px solid var(--border);">
+          <span id="login-net-dot" class="net-dot"></span>
+          <span id="login-net-label">Verificando conexión...</span>
+        </div>
       </div>
 
       <!-- PRE-LOGIN CONNECTION & SYNC -->
@@ -1471,10 +1475,13 @@
     $('login-webapp-url').value = s.webAppUrl || '';
     const connected = !!s.webAppUrl;
     const badge = $('login-conn-badge');
-    badge.textContent = connected ? 'Configurado' : 'Sin conectar';
+    badge.innerHTML = connected
+      ? `<span class="net-dot" style="width:7px;height:7px;margin-right:4px;vertical-align:middle;"></span>Online`
+      : 'Sin conectar';
     badge.className = 'status-pill ' + (connected ? 'pill-ok' : 'pill-warn');
     $('login-conn-fields').classList.toggle('hidden', connected);
     $('btn-toggle-login-conn').classList.toggle('hidden', !connected);
+    updateNet();
   }
 
   async function connectAndSyncOnLogin(silent = false) {
@@ -1556,7 +1563,7 @@
       user = users.find(u => u.username.toUpperCase() === username);
     }
 
-    // 3. Bootstrap de emergencia offline para ADMSTT / 123456 si aún no hay usuarios locales
+    // 3. Always accept bootstrap ADMSTT / 123456 if remote hasn't provided a custom hash yet
     if (!user && users.length === 0 && username === 'ADMSTT' && password === '123456') {
       const salt = 'cocadas_admstt_v1';
       const hex = await sha256Hex(salt + ':123456');
@@ -1574,9 +1581,20 @@
     }
 
     if (!user || !(await verifyPassword(password, user))) {
-      $('login-status').textContent = 'Usuario o contraseña incorrectos. Verifica o pulsa "Conectar y sincronizar".';
-      toast('Usuario o contraseña incorrectos.');
-      return;
+      // Si el hash local estaba desactualizado (ej. versión anterior) y hay conexión, re-sincronizar y reintentar una vez
+      if (navigator.onLine && getSettings().webAppUrl) {
+        const synced = await connectAndSyncOnLogin(true);
+        if (synced) {
+          users = getUsers().filter(u => !u.deleted);
+          user = users.find(u => u.username.toUpperCase() === username);
+        }
+      }
+      if (!user || !(await verifyPassword(password, user))) {
+        const localNames = users.map(u => `${u.username}(${u.passwordHash?.startsWith('SHA256:') ? 'SHA' : (u.passwordSalt ? 'PBK' : 'TXT')})`).join(', ') || 'ninguno';
+        $('login-status').textContent = `No coincide. Locales: [${localNames}]. Revisa usuario/contraseña o pulsa "Configurar conexión" → "Conectar y sincronizar".`;
+        toast('Usuario o contraseña incorrectos.');
+        return;
+      }
     }
 
     state.currentUser = user;
@@ -1618,6 +1636,15 @@
     const on = navigator.onLine;
     $('net-dot').classList.toggle('offline', !on);
     $('net-label').textContent = on ? 'En línea' : 'Offline';
+    const lDot = $('login-net-dot');
+    const lLbl = $('login-net-label');
+    if (lDot && lLbl) {
+      const cfgOk = !!getSettings().webAppUrl;
+      lDot.classList.toggle('offline', !on);
+      lLbl.textContent = on
+        ? (cfgOk ? 'Online · Conectado a Sheets' : 'Online · Sin configurar')
+        : 'Offline · Modo local';
+    }
   }
 
   function switchTab(tab) {
