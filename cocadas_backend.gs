@@ -178,6 +178,11 @@ function doPost(e) {
       return jsonResponse_({ ok: true, ...result });
     }
 
+    if (action === 'saveCaminoKmz') {
+      const result = saveCaminoKmzToCloud_(ss, payload.folderName, payload.kmzBase64, payload.photoCount, payload.user);
+      return jsonResponse_({ ok: true, ...result });
+    }
+
     if (action === 'saveCalendar') {
       const result = saveCalendar_(ss, payload.weeks || []);
       return jsonResponse_({ ok: true, ...result });
@@ -360,8 +365,18 @@ function saveUser_(ss, user) {
   }
 
   if (foundRow > 0) {
-    sh.getRange(foundRow, 1, 1, USER_HEADERS.length).setValues([rowData]);
-    logUserHistory_(ss, 'ACTUALIZAR', rowData[1], `Admin=${rowData[4]}`);
+    const old = rows[foundRow - 2];
+    const changed =
+      String(old[1] || '').toUpperCase().trim() !== rowData[1] ||
+      String(old[2] || '') !== rowData[2] ||
+      String(old[3] || '') !== rowData[3] ||
+      String(old[4] || '').toUpperCase() !== rowData[4] ||
+      String(old[7] || '').toUpperCase() !== rowData[7];
+    if (changed) {
+      sh.getRange(foundRow, 1, 1, USER_HEADERS.length).setValues([rowData]);
+      const action = (String(old[7] || '').toUpperCase() !== 'TRUE' && rowData[7] === 'TRUE') ? 'ELIMINAR' : 'ACTUALIZAR';
+      logUserHistory_(ss, action, rowData[1], `Admin=${rowData[4]}`);
+    }
   } else {
     sh.appendRow(rowData);
     logUserHistory_(ss, 'CREAR', rowData[1], `Admin=${rowData[4]}`);
@@ -523,6 +538,23 @@ function saveCaminoToCloud_(ss, photo) {
 
   logUserHistory_(ss, 'FOTO_CAMINO', photo.user || '', `Carpeta: ${photo.folder || 'General'} | ${photo.title || ''}`);
   return { fileUrl: file.getUrl(), folderUrl: subFolder.getUrl() };
+}
+
+function saveCaminoKmzToCloud_(ss, folderName, kmzBase64, photoCount, user) {
+  if (!kmzBase64) throw new Error('Archivo KMZ vacío.');
+  const parent = getOrCreateParentFolder_();
+  const caminosRoot = getOrCreateSubfolder_(parent, 'Caminos');
+  const safeFolder = String(folderName || 'General').replace(/[\\/:*?"<>|]/g, '_');
+  const subFolder = getOrCreateSubfolder_(caminosRoot, safeFolder);
+  try {
+    subFolder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (e) { /* noop */ }
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT-4', 'yyyyMMdd_HHmmss');
+  const kmzName = `Caminos_${safeFolder}_${stamp}.kmz`;
+  const kmzBlob = dataUrlToBlob_(kmzBase64, kmzName, 'application/vnd.google-earth.kmz');
+  const file = subFolder.createFile(kmzBlob);
+  logUserHistory_(ss, 'KMZ_CAMINOS_DRIVE', user || '', `Carpeta: ${safeFolder} | Fotos: ${photoCount || 0} | ${kmzName}`);
+  return { kmzUrl: file.getUrl(), folderUrl: subFolder.getUrl(), fileName: kmzName };
 }
 
 /* ================= CALENDAR ================= */
