@@ -1,0 +1,2632 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F2F44" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Cocadas V 1.0 — Versión Móvil Web</title>
+  <style>
+    :root {
+      --primary-dark: #0F2F44;
+      --primary: #154360;
+      --primary-soft: #EAF4FF;
+      --bg: #F4F7FA;
+      --surface: #FFFFFF;
+      --surface-alt: #F8FBFE;
+      --text: #162632;
+      --muted: #45616F;
+      --border: #D5E0E8;
+      --ok: #2E7D32;
+      --ok-dark: #1F6F4A;
+      --warn: #F9A825;
+      --warn-bg: #FFF8E1;
+      --warn-text: #7A5200;
+      --danger: #B3261E;
+      --danger-dark: #7A1F1F;
+      --danger-bg: #FDECEA;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 47, 68, 0.08);
+      --nav-h: 64px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    html[data-theme="dark"] {
+      --primary-dark: #0A1D2B;
+      --primary: #2D7EB3;
+      --primary-soft: #143248;
+      --bg: #0D161E;
+      --surface: #15222E;
+      --surface-alt: #1B2C3B;
+      --text: #EBF2F7;
+      --muted: #9CB2C2;
+      --border: #2A3F52;
+      --warn-bg: #3D2E08;
+      --warn-text: #FFD54F;
+      --danger-bg: #3F1515;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Open Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100%;
+      overflow: hidden;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: 15px; }
+    .hidden { display: none !important; }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 580px;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      box-shadow: 0 0 30px rgba(0,0,0,0.12);
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, var(--primary-dark), #154360);
+      color: #fff;
+      padding: calc(10px + var(--safe-top)) 12px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      z-index: 20;
+    }
+    .topbar-left { display: flex; flex-direction: column; min-width: 0; }
+    .topbar-title { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; }
+    .topbar-sub { font-size: 11px; opacity: 0.88; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .net-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #4ADE80; box-shadow: 0 0 6px #4ADE80; }
+    .net-dot.offline { background: #FBBF24; box-shadow: none; }
+    .topbar-actions { display: flex; align-items: center; gap: 5px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn:active { background: rgba(255,255,255,0.28); }
+
+    /* Main Scroll */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 12px calc(var(--nav-h) + var(--safe-bottom) + 20px);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 580px;
+      height: calc(var(--nav-h) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 30;
+      box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+    }
+    .bottom-nav.admin-nav { grid-template-columns: repeat(5, 1fr); }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+      padding: 0 2px;
+    }
+    .nav-btn .ico { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 18%; right: 18%; height: 3px;
+      background: var(--primary);
+      border-radius: 0 0 3px 3px;
+    }
+    .badge-count {
+      position: absolute;
+      top: 5px; right: 14%;
+      background: var(--danger);
+      color: #fff;
+      font-size: 9px;
+      min-width: 15px;
+      height: 15px;
+      border-radius: 99px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 3px;
+      font-weight: 700;
+    }
+
+    /* Login */
+    #login-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px 18px;
+      background: linear-gradient(160deg, var(--primary-soft) 0%, var(--bg) 55%, var(--surface-alt) 100%);
+      overflow-y: auto;
+    }
+    .login-card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 10px 30px rgba(15, 47, 68, 0.14);
+      border: 1px solid var(--border);
+    }
+    .login-brand { text-align: center; margin-bottom: 18px; }
+    .login-logo {
+      width: 66px; height: 66px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #0F2F44, #154360);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      box-shadow: 0 6px 16px rgba(21, 67, 96, 0.3);
+    }
+    .login-brand h1 { margin: 0; font-size: 22px; color: var(--text); }
+    .login-brand p { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 11px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      color: var(--text);
+      outline: none;
+    }
+    .input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 62px; }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 13px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); opacity: 0.9; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-dark { background: var(--primary-dark); color: #fff; }
+    .btn-ok { background: var(--ok-dark); color: #fff; }
+    .btn-wa { background: #1E8E3E; color: #fff; }
+    .btn-danger { background: var(--danger-dark); color: #fff; }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1.5px solid var(--border); }
+    .btn-sm { padding: 8px 10px; font-size: 12px; width: auto; border-radius: 9px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    /* KPI Strip */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 6px;
+      text-align: center;
+    }
+    .kpi-val { font-size: 19px; font-weight: 800; color: var(--text); }
+    .kpi-val.ok { color: #2E7D32; }
+    .kpi-val.warn { color: #F59E0B; }
+    .kpi-val.danger { color: #D93025; }
+    .kpi-lbl { font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    /* Chips */
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 99px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* 5-COLUMN VEHICLE BUTTON GRID */
+    .vehicle-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .veh-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 3px 7px;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 58px;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.16);
+      position: relative;
+      line-height: 1.1;
+    }
+    .veh-btn:active { transform: scale(0.95); }
+    .veh-btn.status-ok { background: linear-gradient(145deg, #2E7D32, #1B5E20); }
+    .veh-btn.status-warn { background: linear-gradient(145deg, #F9A825, #E68A00); color: #1A1200; }
+    .veh-btn.status-miss { background: linear-gradient(145deg, #C62828, #8E1818); }
+    .veh-btn .vb-code { font-size: 12px; font-weight: 800; word-break: break-word; }
+    .veh-btn .vb-shift {
+      margin-top: 3px;
+      font-size: 9px;
+      font-weight: 700;
+      background: rgba(0,0,0,0.22);
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 99px;
+    }
+    .veh-btn.status-warn .vb-shift { background: rgba(0,0,0,0.15); color: #1A1200; }
+    .veh-btn .vb-pos { font-size: 8px; opacity: 0.9; margin-top: 2px; }
+
+    .legend-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      align-items: center;
+    }
+    .lg-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+    /* Pills */
+    .status-pill { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+    .pill-ok { background: #E8F5E9; color: #1B5E20; }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .pill-danger { background: var(--danger-bg); color: #B3261E; }
+    .pill-info { background: var(--primary-soft); color: var(--primary); }
+
+    /* Tire positions in editor */
+    .tire-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .tire-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .avg-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .rem-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 1fr;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .rem-row span { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .rem-row input, .psi-input {
+      width: 100%;
+      padding: 7px 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    /* Notices & Alerts */
+    .notice {
+      background: var(--warn-bg);
+      border: 1px solid #FBC02D;
+      color: var(--warn-text);
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      margin-bottom: 9px;
+    }
+    .notice-danger {
+      background: var(--danger-bg);
+      border-color: #E53935;
+      color: #B3261E;
+      font-weight: 600;
+    }
+    html[data-theme="dark"] .notice-danger { color: #FF8A80; }
+    .notice-info {
+      background: var(--primary-soft);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .notice-ok {
+      background: #E8F5E9;
+      border-color: #81C784;
+      color: #1B5E20;
+    }
+
+    /* Records & Cuts items */
+    .rec-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 9px;
+    }
+    .rec-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .rec-meta { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .rec-tires { margin-top: 7px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; font-size: 11px; }
+    .rec-tire-box { background: var(--surface-alt); border-radius: 7px; padding: 5px; text-align: center; border: 1px solid var(--border); }
+
+    /* Photos grid (Caminos) */
+    .photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .photo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+    .photo-card.selected { border: 2.5px solid var(--primary); }
+    .photo-card img { width: 100%; height: 132px; object-fit: cover; display: block; background: #263847; }
+    .photo-info { padding: 7px 8px; font-size: 11px; color: var(--muted); }
+    .photo-gps {
+      position: absolute; top: 6px; left: 6px;
+      background: rgba(15,47,68,0.82); color: #fff;
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+    }
+    .photo-gps.no-gps { background: rgba(179,38,30,0.88); }
+    .photo-check {
+      position: absolute; top: 6px; right: 6px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: rgba(255,255,255,0.92); border: 2px solid var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; color: #fff;
+    }
+    .photo-card.selected .photo-check { background: var(--primary); }
+
+    /* Thumbnails in Cortes */
+    .thumb-strip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; }
+    .thumb-strip img { width: 68px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      display: flex; align-items: flex-end; justify-content: center;
+      z-index: 60;
+    }
+    .modal {
+      background: var(--surface);
+      width: 100%; max-width: 580px; max-height: 93dvh;
+      border-radius: 20px 20px 0 0;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.16s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(24px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+    .modal-head {
+      padding: 13px 15px;
+      background: linear-gradient(135deg, var(--primary-dark), #154360);
+      color: #fff;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .modal-head h2 { margin: 0; font-size: 16px; }
+    .modal-body { padding: 13px; overflow-y: auto; flex: 1; }
+    .modal-foot {
+      padding: 10px 13px calc(10px + var(--safe-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed; left: 50%;
+      bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px);
+      transform: translateX(-50%);
+      background: #162632; color: #fff;
+      padding: 9px 15px; border-radius: 99px;
+      font-size: 12px; font-weight: 600;
+      max-width: 90%; text-align: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    #toast.show { opacity: 1; }
+
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 0; border-bottom: 1px solid var(--border); gap: 8px;
+    }
+    .list-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- LOGIN -->
+  <section id="login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo">C</div>
+        <h1>Cocadas V 1.0</h1>
+        <p>Inspección de neumáticos y cortes · Offline-first + Google Sheets & Drive</p>
+      </div>
+
+      <!-- PRE-LOGIN CONNECTION & SYNC -->
+      <div id="login-conn-box" class="notice notice-info" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong>🔗 Conexión Google Sheets</strong>
+          <span id="login-conn-badge" class="status-pill pill-warn">Sin conectar</span>
+        </div>
+        <div id="login-conn-fields">
+          <div class="field" style="margin-bottom:6px;">
+            <label for="login-sheet-id">Spreadsheet ID</label>
+            <input id="login-sheet-id" class="input" type="text" placeholder="ID o link del Google Sheets" style="font-size:13px;padding:7px 9px;" />
+          </div>
+          <div class="field" style="margin-bottom:6px;">
+            <label for="login-webapp-url">URL del Web App (<code>/exec</code>)</label>
+            <input id="login-webapp-url" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:13px;padding:7px 9px;" />
+          </div>
+          <button id="btn-login-sync" class="btn btn-primary btn-sm" style="width:100%;">↻ Conectar y sincronizar</button>
+        </div>
+        <button id="btn-toggle-login-conn" class="btn btn-outline btn-sm hidden" style="width:100%;margin-top:4px;">Configurar conexión</button>
+      </div>
+
+      <div id="login-setup-notice" class="notice notice-info hidden">
+        <strong>Acceso por defecto:</strong> usuario <code>ADMSTT</code> · contraseña <code>123456</code> (se crea automáticamente en <code>USUARIOS</code> al sincronizar).
+      </div>
+
+      <div class="field">
+        <label for="login-user">Usuario</label>
+        <input id="login-user" class="input" type="text" placeholder="Ej: ADMSTT" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="login-pass">Contraseña</label>
+        <input id="login-pass" class="input" type="password" placeholder="Ingresa tu contraseña" autocomplete="current-password" />
+      </div>
+      <div class="field hidden" id="login-pass-confirm-wrap">
+        <label for="login-pass-confirm">Confirmar contraseña</label>
+        <input id="login-pass-confirm" class="input" type="password" placeholder="Repite la contraseña" />
+      </div>
+
+      <button id="btn-login" class="btn btn-dark" style="margin-top:6px;">Ingresar</button>
+      <button id="btn-pwa-install" class="btn btn-ok btn-sm hidden" style="width:100%;margin-top:8px;">📲 Instalar Cocadas V 1.0 en este celular</button>
+      <div style="text-align:center;margin-top:10px;">
+        <button id="btn-login-theme" class="btn btn-outline btn-sm">🌙 / ☀️ Cambiar tema</button>
+      </div>
+      <div id="login-status" class="muted" style="text-align:center;margin-top:10px;"></div>
+    </div>
+  </section>
+
+  <!-- HEADER -->
+  <header id="app-header" class="topbar hidden">
+    <div class="topbar-left">
+      <div class="topbar-title">Cocadas V 1.0</div>
+      <div class="topbar-sub">
+        <span id="net-dot" class="net-dot"></span>
+        <span id="net-label">En línea</span>
+        <span>·</span>
+        <span id="header-user">-</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-theme" class="icon-btn" title="Tema claro/oscuro">🌙</button>
+      <button id="btn-header-sync" class="icon-btn">↻ Sync</button>
+      <button id="btn-logout" class="icon-btn">Salir</button>
+    </div>
+  </header>
+
+  <main id="app-content" class="content hidden">
+    <!-- TAB: EQUIPOS -->
+    <section id="tab-vehicles">
+      <div class="card">
+        <div class="card-title">
+          <span id="week-title-label">Semana en curso</span>
+          <span id="week-range-badge" class="status-pill pill-info">-</span>
+        </div>
+        <select id="week-select"></select>
+        <div id="week-user-lock" class="muted hidden" style="margin-top:4px;">Solo el administrador puede ver semanas anteriores.</div>
+        <div id="next-year-prompt-box" class="notice hidden" style="margin-top:8px;">
+          <strong>Fin de gestión detectado:</strong> indica desde qué fecha comenzará la <strong>Semana 1 de la gestión <span id="prompt-next-year">2028</span></strong>.
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <input id="prompt-next-year-date" class="input" type="date" />
+            <button id="btn-generate-next-year" class="btn btn-primary btn-sm">Generar</button>
+          </div>
+        </div>
+        <div style="margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;">
+          <input id="vehicle-search" class="input" type="search" placeholder="Buscar equipo (210, P007, SLEIPNER)..." />
+          <div style="display:flex;align-items:center;gap:4px;">
+            <label for="global-rem-count" style="font-size:10px;font-weight:700;color:var(--muted);line-height:1.1;text-align:right;">Lecturas<br>cocada</label>
+            <select id="global-rem-count" style="width:54px;padding:8px 4px;font-weight:800;text-align:center;">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div id="kpi-v-ok" class="kpi-val ok">0</div><div class="kpi-lbl">Registrados</div></div>
+        <div class="kpi"><div id="kpi-v-warn" class="kpi-val warn">0</div><div class="kpi-lbl">Incompletos</div></div>
+        <div class="kpi"><div id="kpi-v-miss" class="kpi-val danger">0</div><div class="kpi-lbl">Sin registro</div></div>
+      </div>
+
+      <div class="legend-row">
+        <span><span class="lg-dot" style="background:#2E7D32;"></span>Registrado</span>
+        <span><span class="lg-dot" style="background:#F9A825;"></span>Incompleto</span>
+        <span><span class="lg-dot" style="background:#C62828;"></span>Sin registro</span>
+        <span>| <strong>D</strong>=Día · <strong>N</strong>=Noche</span>
+      </div>
+
+      <div id="class-chips" class="chips"></div>
+      <div id="vehicle-list" class="vehicle-grid-5"></div>
+    </section>
+
+    <!-- TAB: REGISTROS (Admin) -->
+    <section id="tab-records" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Base de datos de registros</span>
+          <span id="rec-sync-label" class="muted">Offline listo</span>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button id="btn-sync-records" class="btn btn-ok btn-sm" style="width:100%;">↻ Sincronizar ahora</button>
+          <button id="btn-export-csv" class="btn btn-primary btn-sm" style="width:100%;">⬇ Exportar CSV</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-weight:600;">
+          <input id="chk-all-weeks" type="checkbox" /> Mostrar todas las semanas
+        </label>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div id="kpi-r-total" class="kpi-val">0</div><div class="kpi-lbl">Total</div></div>
+        <div class="kpi"><div id="kpi-r-pending" class="kpi-val warn">0</div><div class="kpi-lbl">Pendientes</div></div>
+        <div class="kpi"><div id="kpi-r-synced" class="kpi-val ok">0</div><div class="kpi-lbl">En Sheets</div></div>
+      </div>
+      <div id="records-list"></div>
+    </section>
+
+    <!-- TAB: CAMINOS (ex Fotos — funcionalidad SIN modificar) -->
+    <section id="tab-photos" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Caminos</span>
+          <span id="photos-count" class="muted">0 fotos</span>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button id="btn-capture-photo" class="btn btn-dark btn-sm" style="width:100%;">📷 Capturar foto</button>
+          <button id="btn-export-kmz" class="btn btn-ok btn-sm" style="width:100%;">🗺 Exportar KMZ</button>
+        </div>
+        <div class="btn-row-3">
+          <button id="btn-new-folder" class="btn btn-outline btn-sm" style="width:100%;">+ Carpeta</button>
+          <button id="btn-sync-caminos" class="btn btn-primary btn-sm" style="width:100%;">↻ Subir nube</button>
+          <button id="btn-toggle-select" class="btn btn-outline btn-sm" style="width:100%;">☑ Elegir</button>
+        </div>
+        <div id="caminos-gps-live" class="muted" style="margin-top:6px;">📍 GPS iniciando...</div>
+        <div id="photo-select-actions" class="hidden" style="margin-top:8px;">
+          <button id="btn-delete-selected-photos" class="btn btn-danger btn-sm" style="width:100%;">🗑 Eliminar seleccionadas</button>
+        </div>
+        <input id="photo-file-input" type="file" accept="image/*" capture="environment" multiple class="hidden" />
+      </div>
+      <div id="folder-chips" class="chips"></div>
+      <div id="photo-grid" class="photo-grid"></div>
+      <div id="photos-empty" class="card muted hidden" style="text-align:center;">Sin fotos aún. Usa "Capturar foto" para tomar una imagen con GPS.</div>
+    </section>
+
+    <!-- TAB: REGISTRO DE CORTES (NUEVA) -->
+    <section id="tab-cortes" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Nuevo registro de corte</span>
+          <span id="cortes-cloud-badge" class="status-pill pill-info">Nube: Drive + Sheets</span>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label>Equipo</label>
+            <select id="corte-vehicle"></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Posición</label>
+            <select id="corte-position">
+              <option value="1">Posición 1</option>
+              <option value="2">Posición 2</option>
+              <option value="3">Posición 3</option>
+              <option value="4">Posición 4</option>
+              <option value="5">Posición 5</option>
+              <option value="6">Posición 6</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label>Profundidad (mm)</label>
+            <input id="corte-depth" class="input" type="number" step="0.1" inputmode="decimal" placeholder="Ej: 12.5" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Longitud (cm)</label>
+            <input id="corte-length" class="input" type="number" step="0.1" inputmode="decimal" placeholder="Ej: 8.0" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Zona horaria en el neumático (manual — reloj 1 a 12)</label>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <svg width="46" height="46" viewBox="0 0 60 60" style="flex-shrink:0;" aria-label="Referencia reloj neumático">
+              <circle cx="30" cy="30" r="27" fill="#1F2933" stroke="#52606D" stroke-width="3"/>
+              <circle cx="30" cy="30" r="14" fill="#CBD2D9" stroke="#3E4C59" stroke-width="2"/>
+              <circle cx="30" cy="30" r="5" fill="#1F2933"/>
+              <text x="30" y="12" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">12</text>
+              <text x="50" y="33" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">3</text>
+              <text x="30" y="53" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">6</text>
+              <text x="10" y="33" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">9</text>
+            </svg>
+            <input id="corte-tz" class="input" type="text" placeholder="Ej: 12, 3, 6, 9 o 10:30" />
+          </div>
+          <div class="muted" style="margin-top:3px;">Indica el sector en la circunferencia del neumático donde se ubica el corte.</div>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label>Fecha</label>
+            <input id="corte-date" class="input" type="date" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Hora</label>
+            <input id="corte-time" class="input" type="time" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Observaciones del corte</label>
+          <textarea id="corte-obs" placeholder="Descripción, severidad, ubicación en banda/hombro..."></textarea>
+        </div>
+
+        <button id="btn-corte-photo" class="btn btn-dark btn-sm" style="width:100%;margin-bottom:8px;">📷 Adjuntar fotos (<span id="corte-photo-count">0</span>)</button>
+        <input id="corte-photo-input" type="file" accept="image/*" capture="environment" multiple class="hidden" />
+        <div id="corte-gps-status" class="muted" style="margin-bottom:6px;">GPS: pendiente de captura.</div>
+        <div id="corte-thumbs" class="thumb-strip"></div>
+
+        <button id="btn-save-corte" class="btn btn-ok" style="margin-top:8px;">💾 Guardar corte + KMZ + Subir a Drive</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Cortes registrados (carpeta interna)</span>
+          <button id="btn-sync-cortes" class="btn btn-outline btn-sm">↻ Subir pendientes</button>
+        </div>
+        <div id="cortes-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: ADMIN -->
+    <section id="tab-admin" class="hidden">
+      <div id="admin-denied" class="card hidden">
+        <div class="notice">Solo los administradores pueden gestionar esta página.</div>
+      </div>
+
+      <div id="admin-panel">
+        <!-- GOOGLE SHEETS + DRIVE -->
+        <div class="card">
+          <div class="card-title">
+            <span>Conexión Google Sheets y Drive (.gs)</span>
+            <span id="conn-badge" class="status-pill pill-warn">Sin configurar</span>
+          </div>
+          <div class="notice notice-info">
+            Despliega <code>cocadas_backend.gs</code> en tu Google Sheets (<em>Extensiones → Apps Script → Implementar como Aplicación web</em>) y pega aquí la URL <code>/exec</code>. Así se conectan <code>Hoja 1</code>, <code>USUARIOS</code>, <code>CORTES</code> y la carpeta de Google Drive.
+          </div>
+          <div class="field">
+            <label for="cfg-spreadsheet-id">Spreadsheet ID</label>
+            <input id="cfg-spreadsheet-id" class="input" type="text" placeholder="PEGAR_SPREADSHEET_ID_AQUI" />
+          </div>
+          <div class="field">
+            <label for="cfg-webapp-url">URL del Web App (<code>cocadas_backend.gs</code>)</label>
+            <input id="cfg-webapp-url" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="btn-row">
+            <button id="btn-save-google" class="btn btn-primary btn-sm" style="width:100%;">Guardar config</button>
+            <button id="btn-test-google" class="btn btn-ok btn-sm" style="width:100%;">Probar conexión</button>
+          </div>
+          <button id="btn-sync-users" class="btn btn-dark btn-sm" style="width:100%;margin-top:8px;">↻ Sincronizar usuarios con Sheets</button>
+          <div id="last-users-sync" class="muted" style="margin-top:6px;">Última sincronización de usuarios: Nunca</div>
+        </div>
+
+        <!-- CALENDARIO JUEVES -> MIÉRCOLES -->
+        <div class="card">
+          <div class="card-title"><span>Calendario semanal (Jueves → Miércoles)</span></div>
+          <div id="adm-week-summary" class="muted" style="margin-bottom:8px;">-</div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>Gestión (año)</label>
+              <input id="adm-cal-year" class="input" type="number" value="2027" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Inicio Semana 1 (Jueves)</label>
+              <input id="adm-cal-start" class="input" type="date" value="2026-12-31" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-build-calendar" class="btn btn-primary btn-sm" style="width:100%;">Generar gestión</button>
+            <button id="btn-sync-calendar" class="btn btn-ok btn-sm" style="width:100%;">Guardar en Sheets</button>
+          </div>
+        </div>
+
+        <!-- USUARIOS -->
+        <div class="card">
+          <div class="card-title"><span>Usuarios (base en Google Sheets)</span><span id="users-count" class="muted">0</span></div>
+          <div class="field"><label>Usuario</label><input id="adm-user-name" class="input" type="text" placeholder="Nombre de usuario" /></div>
+          <div class="field"><label>Contraseña (opcional al editar)</label><input id="adm-user-pass" class="input" type="password" placeholder="Contraseña" /></div>
+          <label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;margin-bottom:10px;">
+            <input id="adm-user-admin" type="checkbox" /> Es administrador
+          </label>
+          <div class="btn-row-3" style="margin-bottom:10px;">
+            <button id="btn-save-user" class="btn btn-primary btn-sm" style="width:100%;">Guardar</button>
+            <button id="btn-new-user" class="btn btn-outline btn-sm" style="width:100%;">Nuevo</button>
+            <button id="btn-del-user" class="btn btn-danger btn-sm" style="width:100%;">Eliminar</button>
+          </div>
+          <div id="adm-users-list"></div>
+        </div>
+
+        <!-- EQUIPOS -->
+        <div class="card">
+          <div class="card-title"><span>Equipos</span><span id="vehicles-count" class="muted">0</span></div>
+          <div class="field"><label>Código del equipo</label><input id="adm-veh-code" class="input" type="text" placeholder="Ej: 244 o P099" /></div>
+          <div class="field">
+            <label>Clasificación</label>
+            <select id="adm-veh-class">
+              <option value="Presion ITRACK - 6 Posiciones">Presion ITRACK - 6 Posiciones</option>
+              <option value="Presion ITRACK - 4 Posiciones">Presion ITRACK - 4 Posiciones</option>
+              <option value="Presion ITRACK - 2 Posiciones">Presion ITRACK - 2 Posiciones</option>
+              <option value="No Presion ITRACK - 6 Posiciones">No Presion ITRACK - 6 Posiciones</option>
+              <option value="No Presion ITRACK - 4 Posiciones">No Presion ITRACK - 4 Posiciones</option>
+              <option value="No Presion ITRACK - 2 Posiciones">No Presion ITRACK - 2 Posiciones</option>
+            </select>
+          </div>
+          <div class="btn-row-3" style="margin-bottom:10px;">
+            <button id="btn-save-veh" class="btn btn-primary btn-sm" style="width:100%;">Guardar</button>
+            <button id="btn-new-veh" class="btn btn-outline btn-sm" style="width:100%;">Nuevo</button>
+            <button id="btn-del-veh" class="btn btn-danger btn-sm" style="width:100%;">Eliminar</button>
+          </div>
+          <div id="adm-veh-list" style="max-height:200px;overflow-y:auto;"></div>
+        </div>
+
+        <!-- RESPALDO -->
+        <div class="card">
+          <div class="card-title"><span>Respaldo local (JSON)</span></div>
+          <div class="btn-row">
+            <button id="btn-export-backup" class="btn btn-outline btn-sm" style="width:100%;">⬇ Exportar backup</button>
+            <button id="btn-import-backup" class="btn btn-outline btn-sm" style="width:100%;">⬆ Importar backup</button>
+          </div>
+          <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottom-nav" class="bottom-nav hidden">
+    <button class="nav-btn active" data-tab="vehicles"><span class="ico">🚛</span><span>Equipos</span></button>
+    <button class="nav-btn admin-only hidden" data-tab="records">
+      <span class="ico">📋</span><span>Registros</span>
+      <span id="nav-pending-badge" class="badge-count hidden">0</span>
+    </button>
+    <button class="nav-btn" data-tab="photos"><span class="ico">🛣️</span><span>Caminos</span></button>
+    <button class="nav-btn" data-tab="cortes">
+      <span class="ico">🛞</span><span>Cortes</span>
+      <span id="nav-cortes-badge" class="badge-count hidden">0</span>
+    </button>
+    <button class="nav-btn admin-only hidden" data-tab="admin"><span class="ico">⚙️</span><span>Admin</span></button>
+  </nav>
+</div>
+
+<!-- MODAL: EDITOR DE REGISTRO DE COCADAS -->
+<div id="editor-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2 id="ed-title">Vehículo</h2>
+        <div id="ed-subtitle" style="font-size:11px;opacity:0.85;">-</div>
+      </div>
+      <button id="btn-close-editor" class="icon-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="btn-row" style="margin-bottom:9px;">
+        <div class="field" style="margin-bottom:0;"><label>Fecha</label><input id="ed-date" class="input" type="date" /></div>
+        <div class="field" style="margin-bottom:0;"><label>Hora</label><input id="ed-time" class="input" type="time" /></div>
+      </div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <div class="field" style="margin-bottom:0;">
+          <label>Horómetro actual</label>
+          <input id="ed-horometro" class="input" type="number" step="0.1" inputmode="decimal" placeholder="0.0" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Turno</label>
+          <select id="ed-turno">
+            <option value="Turno Dia">Turno Dia</option>
+            <option value="Turno Noche">Turno Noche</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- HOROMETRO VALIDATION BOX -->
+      <div id="ed-horo-feedback" class="hidden"></div>
+
+      <!-- CONFIGURABLE READINGS COUNT -->
+      <div class="notice notice-info" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;">
+        <span style="font-size:12px;"><strong>Lecturas de remanente por posición:</strong><br><span class="muted">Promedio redondeado al entero superior</span></span>
+        <select id="ed-rem-count" style="width:62px;padding:6px;font-weight:800;text-align:center;">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+        </select>
+      </div>
+
+      <div id="ed-tires-container"></div>
+
+      <div class="field" style="margin-top:8px;">
+        <label>Observaciones</label>
+        <textarea id="ed-obs" placeholder="Novedades, cortes, baja presión..."></textarea>
+      </div>
+
+      <button id="btn-ed-delete" class="btn btn-danger btn-sm hidden" style="width:100%;">Borrar datos del equipo para esta semana</button>
+    </div>
+    <div class="modal-foot">
+      <button id="btn-cancel-editor" class="btn btn-outline">Cancelar</button>
+      <button id="btn-save-record" class="btn btn-ok">Guardar registro</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DETALLE FOTO (Caminos) -->
+<div id="photo-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="pm-title">Foto</h2>
+      <button id="btn-close-pm" class="icon-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <img id="pm-img" src="" alt="Foto" style="width:100%;border-radius:12px;max-height:55vh;object-fit:contain;background:#0F2F44;" />
+      <div id="pm-meta" class="muted" style="margin-top:10px;line-height:1.5;"></div>
+    </div>
+    <div class="modal-foot">
+      <button id="btn-pm-close" class="btn btn-outline">Cerrar</button>
+      <button id="btn-pm-delete" class="btn btn-danger">Eliminar foto</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================= CONSTANTS ================= */
+  const DEFAULT_SPREADSHEET_ID = '15cMAga_XXtZ23bJ4MUAx2rlIIHB6qJQAOTUF8RZeW4o';
+  const CLASSIFICATIONS = [
+    'Presion ITRACK - 6 Posiciones',
+    'Presion ITRACK - 4 Posiciones',
+    'Presion ITRACK - 2 Posiciones',
+    'No Presion ITRACK - 6 Posiciones',
+    'No Presion ITRACK - 4 Posiciones',
+    'No Presion ITRACK - 2 Posiciones',
+  ];
+
+  const DEFAULT_VEHICLES = [
+    '202','203','210','211','212','213','214','215','216','217','218','219','220',
+    '221','222','223','224','225','227','229','230','231','232','233','234','235',
+    '236','237','238','239','240','241','242','243',
+    '301','303','408','409','410','411','412',
+    '501','502','503','504','505','506','507','508',
+    '601','602','603','604','605','904',
+    'P007','P011','P023','P086',
+    'SLEIPNER - P1','SLEIPNER - P2','SLEIPNER 1','SLEIPNER 2',
+  ].map(code => ({
+    code,
+    classification: (code.startsWith('P') || code.startsWith('SLEIPNER'))
+      ? 'No Presion ITRACK - 4 Posiciones'
+      : 'Presion ITRACK - 6 Posiciones'
+  }));
+
+  /* ================= STORAGE KEYS ================= */
+  const KEYS = {
+    theme: 'cocadas_theme',
+    remCount: 'cocadas_rem_count',
+    settings: 'cocadas_app_settings',
+    users: 'cocadas_users',
+    vehicles: 'cocadas_vehicles',
+    records: 'cocadas_inspection_records',
+    pendingDel: 'cocadas_pending_record_deletions',
+    photos: 'cocadas_photos',          // Caminos (ex Fotos)
+    folders: 'cocadas_photo_folders',  // Caminos
+    cortes: 'cocadas_cortes_internal', // Carpeta interna de cortes
+    weeks: 'cocadas_weeks_calendar',
+    currentWeek: 'cocadas_current_week',
+    lastUsersSync: 'cocadas_last_users_sync_utc',
+  };
+
+  /* ================= STATE ================= */
+  const state = {
+    currentUser: null,
+    activeTab: 'vehicles',
+    selectedClass: 'Todas',
+    selectedFolder: 'Todas',
+    selectPhotoMode: false,
+    selectedPhotoIds: new Set(),
+    editingVehicleCode: null,
+    editingRecordId: null,
+    editorRemCount: 2,
+    editorRawRems: {},
+    selectedAdminUserId: null,
+    selectedAdminVehCode: null,
+    activePhotoId: null,
+    corteDraftPhotos: [],
+    corteDraftGps: null,
+    liveGps: null,
+    gpsWatchId: null,
+  };
+
+  /* ================= HELPERS ================= */
+  const $ = id => document.getElementById(id);
+  const load = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
+  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id_' + Date.now() + '_' + Math.random().toString(16).slice(2));
+  const fmtDateISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const fmtTimeHM = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const fmtDateTimeDisp = iso => {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (isNaN(d)) return iso;
+    return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()} ${fmtTimeHM(d)}`;
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+  const tireCountForClass = cls => {
+    const s = String(cls || '');
+    if (s.includes('2 Posiciones')) return 2;
+    if (s.includes('4 Posiciones')) return 4;
+    return 6;
+  };
+
+  function updateGpsUi() {
+    const g = state.liveGps;
+    const text = g
+      ? `📍 GPS activo: ${g.lat.toFixed(6)}, ${g.lng.toFixed(6)} (±${Math.round(g.accuracy || 0)} m)`
+      : '📍 GPS buscando señal precisa...';
+    const el1 = $('caminos-gps-live');
+    if (el1) el1.textContent = text;
+    if (!state.corteDraftGps && $('corte-gps-status') && g) {
+      $('corte-gps-status').textContent = `GPS listo: ${g.lat.toFixed(6)}, ${g.lng.toFixed(6)} (±${Math.round(g.accuracy || 0)} m)`;
+    }
+  }
+
+  function startContinuousGps() {
+    if (!navigator.geolocation || state.gpsWatchId != null) return;
+    try {
+      state.gpsWatchId = navigator.geolocation.watchPosition(
+        pos => {
+          state.liveGps = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy,
+            ts: Date.now(),
+          };
+          updateGpsUi();
+        },
+        () => {
+          const el1 = $('caminos-gps-live');
+          if (el1) el1.textContent = '📍 GPS sin permiso o desactivado.';
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
+      );
+    } catch { /* noop */ }
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function bytesToB64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  /* ================= THEME ================= */
+  function applyTheme(theme) {
+    const t = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem(KEYS.theme, t);
+    $('btn-theme').textContent = t === 'dark' ? '☀️' : '🌙';
+  }
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  }
+
+  /* ================= THURSDAY -> WEDNESDAY CALENDAR ================= */
+  function parseISODateLocal(iso) {
+    const [y, m, d] = String(iso).split('-').map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  }
+
+  function generateGestionWeeks(gestionYear, startIso) {
+    const start = parseISODateLocal(startIso);
+    const weeks = [];
+    let cur = new Date(start);
+    let w = 1;
+    // Generate weeks until the end of December of gestionYear (last Wednesday <= Dec 31 or week ending in late Dec)
+    while (w <= 54) {
+      const ws = new Date(cur);
+      const we = new Date(ws);
+      we.setDate(ws.getDate() + 6);
+      // Stop when the week starts after Dec 31 of gestionYear or belongs to next year's start
+      if (w > 1 && (we.getFullYear() > gestionYear || (we.getFullYear() === gestionYear && we.getMonth() === 11 && we.getDate() >= 30))) {
+        break;
+      }
+      weeks.push({
+        gestion: Number(gestionYear),
+        weekNumber: w,
+        start: fmtDateISO(ws),
+        end: fmtDateISO(we),
+      });
+      cur.setDate(cur.getDate() + 7);
+      w++;
+      if (cur.getFullYear() > gestionYear) break;
+    }
+    return weeks;
+  }
+
+  function buildDefaultWeeks2027() {
+    // Semana 1 Gestión 2027: Jueves 2026-12-31 al Miércoles 2027-01-06
+    return generateGestionWeeks(2027, '2026-12-31');
+  }
+
+  /* ================= CRYPTO: PBKDF2-SHA256 ================= */
+  async function hashPassword(password, saltB64) {
+    const salt = saltB64 ? b64ToBytes(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+    const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, keyMat, 256);
+    return { salt: bytesToB64(salt), hash: bytesToB64(new Uint8Array(bits)) };
+  }
+  async function sha256Hex(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function verifyPassword(password, user) {
+    if (!user.passwordSalt || !user.passwordHash) return false;
+    if (String(user.passwordHash).startsWith('SHA256:')) {
+      const hex = await sha256Hex(user.passwordSalt + ':' + password);
+      return ('SHA256:' + hex) === user.passwordHash;
+    }
+    const { hash } = await hashPassword(password, user.passwordSalt);
+    return hash === user.passwordHash;
+  }
+  function logUserEvent(event, detail = '') {
+    if (!navigator.onLine || !getSettings().webAppUrl) return;
+    gsPost({
+      action: 'logEvent',
+      event,
+      username: state.currentUser?.username || '',
+      detail,
+    }).catch(() => {});
+  }
+
+  /* ================= DATA ACCESSORS ================= */
+  const getSettings = () => Object.assign({ spreadsheetId: DEFAULT_SPREADSHEET_ID, webAppUrl: '' }, load(KEYS.settings, {}));
+  const getUsers = () => load(KEYS.users, []);
+  const saveUsers = arr => save(KEYS.users, arr);
+  const getVehicles = () => load(KEYS.vehicles, []);
+  const saveVehicles = arr => save(KEYS.vehicles, arr);
+  const getRecords = () => load(KEYS.records, []);
+  const saveRecords = arr => save(KEYS.records, arr);
+  const getPendingDeletions = () => load(KEYS.pendingDel, []);
+  const savePendingDeletions = arr => save(KEYS.pendingDel, arr);
+  const getPhotos = () => load(KEYS.photos, []);
+  const savePhotos = arr => save(KEYS.photos, arr);
+  const getFolders = () => load(KEYS.folders, ['General']);
+  const saveFolders = arr => save(KEYS.folders, arr);
+  const getCortes = () => load(KEYS.cortes, []);
+  const saveCortes = arr => save(KEYS.cortes, arr);
+  const getWeeks = () => load(KEYS.weeks, []);
+  const getRemCount = () => Math.min(6, Math.max(1, Number(localStorage.getItem(KEYS.remCount)) || 2));
+
+  function getActiveWeekObj() {
+    const today = fmtDateISO(new Date());
+    const weeks = getWeeks();
+    return weeks.find(w => today >= w.start && today <= w.end) || weeks[weeks.length - 1] || { gestion: 2027, weekNumber: 1, start: '2026-12-31', end: '2027-01-06' };
+  }
+  function getWeekKey(w) { return `${w.gestion}-S${w.weekNumber}`; }
+  function getCurrentWeekObj() {
+    const key = localStorage.getItem(KEYS.currentWeek);
+    if (key && state.currentUser?.isAdmin) {
+      const found = getWeeks().find(w => getWeekKey(w) === key);
+      if (found) return found;
+    }
+    return getActiveWeekObj();
+  }
+
+  function bootstrapDefaults() {
+    applyTheme(localStorage.getItem(KEYS.theme) || 'light');
+    if (!localStorage.getItem(KEYS.vehicles)) saveVehicles(DEFAULT_VEHICLES);
+    if (!localStorage.getItem(KEYS.weeks)) save(KEYS.weeks, buildDefaultWeeks2027());
+    if (!localStorage.getItem(KEYS.folders)) saveFolders(['General']);
+    if (!localStorage.getItem(KEYS.settings)) save(KEYS.settings, getSettings());
+    $('global-rem-count').value = String(getRemCount());
+  }
+
+  const extractSpreadsheetId = raw => {
+    const s = String(raw || '').trim();
+    const m = s.match(/\/d\/([a-zA-Z0-9_-]{20,})/);
+    if (m) return m[1];
+    return s.split('/')[0].split('?')[0].split('#')[0].trim();
+  };
+
+  /* ================= GOOGLE APPS SCRIPT (.gs) API ================= */
+  async function gsPost(bodyObj) {
+    const { spreadsheetId, webAppUrl } = getSettings();
+    const cleanId = extractSpreadsheetId(spreadsheetId);
+    if (!webAppUrl) throw new Error('Configura la URL de cocadas_backend.gs en Admin.');
+    const resp = await fetch(webAppUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...bodyObj, spreadsheetId: cleanId }),
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    if (data && data.ok === false) throw new Error(data.error || 'Error en Apps Script');
+    return data;
+  }
+  async function gsGet(action) {
+    const { spreadsheetId, webAppUrl } = getSettings();
+    const cleanId = extractSpreadsheetId(spreadsheetId);
+    if (!webAppUrl) throw new Error('Configura la URL de cocadas_backend.gs en Admin.');
+    const resp = await fetch(`${webAppUrl}?action=${encodeURIComponent(action)}&spreadsheetId=${encodeURIComponent(cleanId)}`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    if (data && data.ok === false) throw new Error(data.error || 'Error en Apps Script');
+    return data;
+  }
+
+  function recordToSheetRow(r) {
+    return [
+      r.historyId || r.id, r.id, r.capturedUtc || new Date().toISOString(),
+      r.date || '', r.time || '', r.vehicleCode || '', r.horometro ?? '',
+      r.p1 ?? '', r.re1 ?? '', r.ri1 ?? '',
+      r.p2 ?? '', r.re2 ?? '', r.ri2 ?? '',
+      r.p3 ?? '', r.re3 ?? '', r.ri3 ?? '',
+      r.p4 ?? '', r.re4 ?? '', r.ri4 ?? '',
+      r.p5 ?? '', r.re5 ?? '', r.ri5 ?? '',
+      r.p6 ?? '', r.re6 ?? '', r.ri6 ?? '',
+      r.observations || '', r.weekNumber ?? '', r.gestion ?? '',
+      r.registrarId || '', r.turno || 'Turno Dia', r.updatedAtUtc || new Date().toISOString(),
+    ];
+  }
+
+  async function syncRecordsToCloud() {
+    if (!navigator.onLine) { toast('Sin internet. Modo offline activo.'); return; }
+    const records = getRecords();
+    const pending = records.filter(r => r.pendingSync);
+    const pendingDels = getPendingDeletions();
+    if (!getSettings().webAppUrl) { toast('Configura la URL de cocadas_backend.gs en Admin.'); return; }
+
+    try {
+      $('rec-sync-label').textContent = 'Sincronizando...';
+      await gsPost({ action: 'syncRecords', records: pending.map(recordToSheetRow), deletions: pendingDels });
+      const now = new Date().toISOString();
+      pending.forEach(r => { r.pendingSync = false; r.syncedAtUtc = now; });
+      saveRecords(records);
+      if (pendingDels.length) savePendingDeletions([]);
+      $('rec-sync-label').textContent = pending.length ? `Sincronizado (${pending.length})` : 'Sincronizado';
+      toast(`Sincronizado (${pending.length} registro(s))`);
+      renderAll();
+    } catch (err) {
+      $('rec-sync-label').textContent = 'Error de sync';
+      toast('Error de sync: ' + err.message);
+    }
+  }
+
+  async function syncUsersWithCloud() {
+    if (!navigator.onLine) { toast('Sin internet. Usuarios en caché local.'); return; }
+    try {
+      const localUsers = getUsers();
+      const res = await gsPost({ action: 'syncUsers', users: localUsers });
+      if (Array.isArray(res.values)) {
+        const merged = [];
+        res.values.forEach(row => {
+          const [id, username, salt, hash, isAdmin, createdUtc, updatedUtc, deleted] = row;
+          if (!username) return;
+          merged.push({
+            id: id || uid(),
+            username: String(username).toUpperCase(),
+            passwordSalt: salt || '',
+            passwordHash: hash || '',
+            isAdmin: String(isAdmin).toUpperCase() === 'TRUE',
+            createdUtc: createdUtc || new Date().toISOString(),
+            updatedUtc: updatedUtc || new Date().toISOString(),
+            deleted: String(deleted).toUpperCase() === 'TRUE',
+          });
+        });
+        if (merged.length) saveUsers(merged);
+      }
+      const now = new Date().toISOString();
+      localStorage.setItem(KEYS.lastUsersSync, now);
+      toast('Usuarios sincronizados con Google Sheets.');
+      renderAdmin();
+    } catch (err) {
+      toast('Error al sincronizar usuarios: ' + err.message);
+    }
+  }
+
+  async function uploadCorteToCloud(corte) {
+    if (!navigator.onLine || !getSettings().webAppUrl) return false;
+    try {
+      const kmzBlob = buildCorteKmzBlob(corte);
+      const kmzBase64 = await blobToDataUrl(kmzBlob);
+      const photosPayload = (corte.photos || []).map((p, idx) => ({
+        fileName: `corte_${corte.vehicleCode}_pos${corte.position}_${idx + 1}.jpg`,
+        dataUrl: p.dataUrl,
+      }));
+      const res = await gsPost({ action: 'saveCorte', corte, photos: photosPayload, kmzBase64 });
+      const cortes = getCortes();
+      const target = cortes.find(c => c.id === corte.id);
+      if (target) {
+        target.pendingSync = false;
+        target.driveFolderUrl = res.folderUrl || '';
+        target.kmzUrl = res.kmzUrl || '';
+        target.photoUrls = res.photoUrls || [];
+        saveCortes(cortes);
+      }
+      return true;
+    } catch (err) {
+      toast('Corte guardado local (pendiente nube): ' + err.message);
+      return false;
+    }
+  }
+
+  async function syncPendingCortes() {
+    if (!navigator.onLine) { toast('Sin internet.'); return; }
+    if (!getSettings().webAppUrl) { toast('Configura la URL de cocadas_backend.gs en Admin.'); return; }
+    const pending = getCortes().filter(c => c.pendingSync);
+    if (!pending.length) { toast('Todos los cortes están sincronizados.'); return; }
+    let ok = 0;
+    for (const c of pending) {
+      if (await uploadCorteToCloud(c)) ok++;
+    }
+    toast(`Cortes subidos a Drive/Sheets: ${ok}/${pending.length}`);
+    renderCortes();
+    renderBadges();
+  }
+
+  /* ================= AUTH ================= */
+  let deferredInstallPrompt = null;
+
+  function renderLoginConnectionBox() {
+    const s = getSettings();
+    $('login-sheet-id').value = s.spreadsheetId || '';
+    $('login-webapp-url').value = s.webAppUrl || '';
+    const connected = !!s.webAppUrl;
+    const badge = $('login-conn-badge');
+    badge.textContent = connected ? 'Configurado' : 'Sin conectar';
+    badge.className = 'status-pill ' + (connected ? 'pill-ok' : 'pill-warn');
+    $('login-conn-fields').classList.toggle('hidden', connected);
+    $('btn-toggle-login-conn').classList.toggle('hidden', !connected);
+  }
+
+  async function connectAndSyncOnLogin() {
+    const cleanId = extractSpreadsheetId($('login-sheet-id').value);
+    const url = $('login-webapp-url').value.trim();
+    if (!url) { toast('Pega la URL /exec del Web App.'); return; }
+    $('login-sheet-id').value = cleanId;
+    save(KEYS.settings, { spreadsheetId: cleanId, webAppUrl: url });
+    $('login-status').textContent = 'Conectando y sincronizando usuarios...';
+    try {
+      const ping = await gsGet('ping');
+      const usersRes = await gsGet('getUsers');
+      if (Array.isArray(usersRes.values)) {
+        const merged = [];
+        usersRes.values.forEach(row => {
+          const [id, username, salt, hash, isAdmin, createdUtc, updatedUtc, deleted] = row;
+          if (!username) return;
+          merged.push({
+            id: id || uid(),
+            username: String(username).toUpperCase(),
+            passwordSalt: salt || '',
+            passwordHash: hash || '',
+            isAdmin: String(isAdmin).toUpperCase() === 'TRUE',
+            createdUtc: createdUtc || new Date().toISOString(),
+            updatedUtc: updatedUtc || new Date().toISOString(),
+            deleted: String(deleted).toUpperCase() === 'TRUE',
+          });
+        });
+        if (merged.length) saveUsers(merged);
+      }
+      localStorage.setItem(KEYS.lastUsersSync, new Date().toISOString());
+      $('login-status').textContent = `✓ Conectado (${ping.app}) · Usuarios sincronizados.`;
+      toast('✓ Conectado y sincronizado. Ya puedes ingresar.');
+      renderLoginConnectionBox();
+      checkLoginMode();
+    } catch (err) {
+      $('login-status').textContent = 'Error de conexión: ' + err.message;
+      toast('Error: ' + err.message);
+    }
+  }
+
+  function checkLoginMode() {
+    const firstTime = getUsers().length === 0;
+    $('login-setup-notice').classList.toggle('hidden', !firstTime);
+    $('login-pass-confirm-wrap').classList.add('hidden');
+    if (firstTime) {
+      $('login-user').value = 'ADMSTT';
+    }
+    $('login-user').readOnly = false;
+    $('btn-login').textContent = 'Ingresar';
+    renderLoginConnectionBox();
+  }
+
+  async function handleLogin() {
+    const username = $('login-user').value.trim().toUpperCase();
+    const password = $('login-pass').value;
+    let users = getUsers();
+    if (!username || !password) { toast('Usuario y contraseña son obligatorios.'); return; }
+
+    // Si aún no hay usuarios locales, verificar primero conexión/sync o permitir ADMSTT / 123456 por defecto
+    if (users.length === 0) {
+      if (navigator.onLine && getSettings().webAppUrl) {
+        await connectAndSyncOnLogin();
+        users = getUsers();
+      }
+      if (users.length === 0) {
+        if (username === 'ADMSTT' && password === '123456') {
+          const salt = 'cocadas_admstt_v1';
+          const hex = await sha256Hex(salt + ':' + '123456');
+          const admin = { id: 'ADMSTT-DEFAULT', username: 'ADMSTT', passwordSalt: salt, passwordHash: 'SHA256:' + hex, isAdmin: true, createdUtc: new Date().toISOString(), updatedUtc: new Date().toISOString(), deleted: false };
+          saveUsers([admin]);
+          users = [admin];
+        } else {
+          toast('Primero conecta y sincroniza Google Sheets arriba.');
+          return;
+        }
+      }
+    }
+
+    const user = users.find(u => !u.deleted && u.username.toUpperCase() === username);
+    if (!user || !(await verifyPassword(password, user))) {
+      toast('Usuario o contraseña incorrectos.');
+      return;
+    }
+    state.currentUser = user;
+    logUserEvent('LOGIN', `Ingreso desde Cocadas V 1.0 (${navigator.onLine ? 'Online' : 'Offline'})`);
+    enterApp();
+  }
+
+  function enterApp() {
+    const isAdmin = !!state.currentUser.isAdmin;
+    $('login-screen').classList.add('hidden');
+    $('app-header').classList.remove('hidden');
+    $('app-content').classList.remove('hidden');
+    $('bottom-nav').classList.remove('hidden');
+    $('bottom-nav').classList.toggle('admin-nav', isAdmin);
+    document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+    $('header-user').textContent = `${state.currentUser.username}${isAdmin ? ' (Admin)' : ''}`;
+    // Force active week for non-admins
+    if (!isAdmin) localStorage.setItem(KEYS.currentWeek, getWeekKey(getActiveWeekObj()));
+    initCorteDefaults();
+    switchTab('vehicles');
+  }
+
+  function logout() {
+    logUserEvent('LOGOUT', 'Cierre de sesión');
+    state.currentUser = null;
+    $('login-pass').value = '';
+    $('login-pass-confirm').value = '';
+    $('app-header').classList.add('hidden');
+    $('app-content').classList.add('hidden');
+    $('bottom-nav').classList.add('hidden');
+    $('login-screen').classList.remove('hidden');
+    checkLoginMode();
+  }
+
+  /* ================= RENDERING ================= */
+  function updateNet() {
+    const on = navigator.onLine;
+    $('net-dot').classList.toggle('offline', !on);
+    $('net-label').textContent = on ? 'En línea' : 'Offline';
+  }
+
+  function switchTab(tab) {
+    if ((tab === 'admin' || tab === 'records') && !state.currentUser?.isAdmin) {
+      tab = 'vehicles';
+    }
+    state.activeTab = tab;
+    ['vehicles', 'records', 'photos', 'cortes', 'admin'].forEach(t => $(`tab-${t}`).classList.toggle('hidden', t !== tab));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    $('app-content').scrollTop = 0;
+    renderAll();
+  }
+
+  function renderAll() {
+    if (!state.currentUser) return;
+    renderBadges();
+    renderWeekSelector();
+    renderVehicles();
+    if (state.currentUser.isAdmin) renderRecords();
+    renderPhotos();
+    renderCortes();
+    if (state.currentUser.isAdmin) renderAdmin();
+  }
+
+  function renderBadges() {
+    const pRec = getRecords().filter(r => r.pendingSync).length;
+    $('nav-pending-badge').textContent = pRec;
+    $('nav-pending-badge').classList.toggle('hidden', pRec === 0);
+    const pCor = getCortes().filter(c => c.pendingSync).length;
+    $('nav-cortes-badge').textContent = pCor;
+    $('nav-cortes-badge').classList.toggle('hidden', pCor === 0);
+  }
+
+  function renderWeekSelector() {
+    const weeks = getWeeks();
+    const isAdmin = !!state.currentUser?.isAdmin;
+    const curW = getCurrentWeekObj();
+    const sel = $('week-select');
+
+    if (isAdmin) {
+      sel.disabled = false;
+      $('week-title-label').textContent = 'Semana (Admin: todas visibles)';
+      $('week-user-lock').classList.add('hidden');
+      sel.innerHTML = weeks.map(w => `<option value="${getWeekKey(w)}">Gestión ${w.gestion} · Sem ${w.weekNumber} (${w.start} al ${w.end})</option>`).join('');
+      sel.value = getWeekKey(curW);
+    } else {
+      sel.disabled = true;
+      $('week-title-label').textContent = 'Semana en curso';
+      $('week-user-lock').classList.remove('hidden');
+      sel.innerHTML = `<option value="${getWeekKey(curW)}">Gestión ${curW.gestion} · Sem ${curW.weekNumber} (${curW.start} al ${curW.end})</option>`;
+    }
+    $('week-range-badge').textContent = `${curW.start} → ${curW.end}`;
+
+    // Check if we reached last week of December -> prompt for next gestion start date
+    const lastW = weeks[weeks.length - 1];
+    const today = fmtDateISO(new Date());
+    const showPrompt = isAdmin && lastW && today >= lastW.start;
+    $('next-year-prompt-box').classList.toggle('hidden', !showPrompt);
+    if (showPrompt) {
+      const nextY = Number(lastW.gestion) + 1;
+      $('prompt-next-year').textContent = nextY;
+      if (!$('prompt-next-year-date').value) {
+        const nextStart = parseISODateLocal(lastW.end);
+        nextStart.setDate(nextStart.getDate() + 1);
+        $('prompt-next-year-date').value = fmtDateISO(nextStart);
+      }
+    }
+  }
+
+  function evaluateRecordCompleteness(rec, vehicle) {
+    if (!rec) return 'miss';
+    const n = tireCountForClass(vehicle.classification);
+    let filledCount = 0;
+    for (let i = 1; i <= n; i++) {
+      const hasP = rec['p'+i] !== '' && rec['p'+i] != null;
+      const hasE = rec['re'+i] !== '' && rec['re'+i] != null;
+      const hasI = rec['ri'+i] !== '' && rec['ri'+i] != null;
+      if (hasP && hasE && hasI) filledCount++;
+    }
+    if (filledCount === n && rec.horometro !== '' && rec.horometro != null) return 'ok';
+    return 'warn';
+  }
+
+  function renderVehicles() {
+    const curW = getCurrentWeekObj();
+    const search = $('vehicle-search').value.trim().toLowerCase();
+    const vehicles = getVehicles();
+    const records = getRecords().filter(r => Number(r.weekNumber) === curW.weekNumber && Number(r.gestion) === curW.gestion);
+
+    $('class-chips').innerHTML = ['Todas', ...CLASSIFICATIONS].map(c =>
+      `<button class="chip ${state.selectedClass === c ? 'active' : ''}" data-cls="${esc(c)}">${esc(c)}</button>`
+    ).join('');
+    $('class-chips').querySelectorAll('.chip').forEach(btn => {
+      btn.onclick = () => { state.selectedClass = btn.dataset.cls; renderVehicles(); };
+    });
+
+    let okCount = 0, warnCount = 0, missCount = 0;
+    const filtered = vehicles.filter(v => {
+      const mCls = state.selectedClass === 'Todas' || v.classification === state.selectedClass;
+      const mQ = !search || v.code.toLowerCase().includes(search) || v.classification.toLowerCase().includes(search);
+      return mCls && mQ;
+    });
+
+    $('vehicle-list').innerHTML = filtered.map(v => {
+      const rec = records.find(r => r.vehicleCode === v.code);
+      const st = evaluateRecordCompleteness(rec, v);
+      if (st === 'ok') okCount++;
+      else if (st === 'warn') warnCount++;
+      else missCount++;
+      const shiftTag = rec ? (String(rec.turno).includes('Noche') ? 'N' : 'D') : '';
+      const pos = tireCountForClass(v.classification);
+      return `
+        <button class="veh-btn status-${st}" data-code="${esc(v.code)}" title="${esc(v.classification)}">
+          <span class="vb-code">${esc(v.code)}</span>
+          <span class="vb-pos">${pos}P</span>
+          ${shiftTag ? `<span class="vb-shift">${shiftTag}</span>` : ''}
+        </button>`;
+    }).join('');
+
+    $('kpi-v-ok').textContent = okCount;
+    $('kpi-v-warn').textContent = warnCount;
+    $('kpi-v-miss').textContent = missCount;
+
+    $('vehicle-list').querySelectorAll('.veh-btn').forEach(el => {
+      el.onclick = () => openEditor(el.dataset.code);
+    });
+  }
+
+  /* ================= RECORD EDITOR (CEIL AVERAGE + HOROMETER CHECK) ================= */
+  function getPreviousRecordForVehicle(vehicleCode, currentRecId, currentDate, currentTime) {
+    const curMs = new Date(`${currentDate}T${currentTime || '00:00'}`).getTime();
+    const candidates = getRecords()
+      .filter(r => r.vehicleCode === vehicleCode && r.id !== currentRecId && r.horometro !== '' && r.horometro != null)
+      .map(r => ({ rec: r, ms: new Date(`${r.date}T${r.time || '00:00'}`).getTime() }))
+      .filter(x => !isNaN(x.ms) && (isNaN(curMs) || x.ms < curMs))
+      .sort((a, b) => b.ms - a.ms);
+    return candidates[0] || null;
+  }
+
+  function updateHorometerValidation() {
+    const box = $('ed-horo-feedback');
+    const code = state.editingVehicleCode;
+    const valStr = $('ed-horometro').value;
+    if (!code || valStr === '') { box.classList.add('hidden'); return; }
+    const val = Number(valStr);
+    const curDate = $('ed-date').value;
+    const curTime = $('ed-time').value;
+    const prev = getPreviousRecordForVehicle(code, state.editingRecordId, curDate, curTime);
+    if (!prev) {
+      box.className = 'notice notice-info';
+      box.textContent = 'Sin registro anterior de horómetro para comparar.';
+      box.classList.remove('hidden');
+      return;
+    }
+    const prevH = Number(prev.rec.horometro);
+    const diffH = val - prevH;
+    const curMs = new Date(`${curDate}T${curTime || '00:00'}`).getTime();
+    const diffHrs = (curMs - prev.ms) / 3600000;
+    const delta = diffH - diffHrs;
+
+    if (val < prevH) {
+      box.className = 'notice notice-danger';
+      box.innerHTML = `⚠️ <strong>HORÓMETRO NEGATIVO:</strong> El valor (${val}) es menor al anterior registrado (${prevH} el ${prev.rec.date} ${prev.rec.time}). Diferencia: <strong>${diffH.toFixed(1)} h</strong>.`;
+    } else if (Math.abs(delta) > 2) {
+      box.className = 'notice';
+      box.innerHTML = `⚠️ <strong>Diferencia fuera de margen (±2 hrs):</strong> Δ Horómetro = <strong>${diffH.toFixed(1)} h</strong> vs. Δ Tiempo entre fechas = <strong>${diffHrs.toFixed(1)} h</strong> (desfase: ${delta > 0 ? '+' : ''}${delta.toFixed(1)} h). Anterior: ${prevH} (${prev.rec.date} ${prev.rec.time}).`;
+    } else {
+      box.className = 'notice notice-ok';
+      box.innerHTML = `✓ Horómetro coherente: Δ Horómetro = <strong>${diffH.toFixed(1)} h</strong> | Δ Tiempo = <strong>${diffHrs.toFixed(1)} h</strong> (margen ±2 hrs OK).`;
+    }
+    box.classList.remove('hidden');
+  }
+
+  function calcCeilAvg(values) {
+    const nums = values.map(v => parseFloat(v)).filter(v => !isNaN(v));
+    if (!nums.length) return '';
+    const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+    return Math.ceil(avg - 1e-9);
+  }
+
+  function renderEditorTires(vehicle, rec) {
+    const n = tireCountForClass(vehicle.classification);
+    const k = state.editorRemCount;
+    let html = '';
+    for (let i = 1; i <= n; i++) {
+      const psiVal = rec?.['p'+i] ?? '';
+      const rawE = state.editorRawRems[`e${i}`] || (rec?.['re'+i] !== undefined && rec?.['re'+i] !== '' ? [String(rec['re'+i])] : []);
+      const rawI = state.editorRawRems[`i${i}`] || (rec?.['ri'+i] !== undefined && rec?.['ri'+i] !== '' ? [String(rec['ri'+i])] : []);
+      let rowsHtml = '';
+      for (let j = 0; j < k; j++) {
+        rowsHtml += `
+          <div class="rem-row">
+            <span>Lect. ${j + 1}</span>
+            <input class="rem-e" data-pos="${i}" data-idx="${j}" type="number" step="0.1" inputmode="decimal" placeholder="Ext mm" value="${esc(rawE[j] ?? '')}" />
+            <input class="rem-i" data-pos="${i}" data-idx="${j}" type="number" step="0.1" inputmode="decimal" placeholder="Int mm" value="${esc(rawI[j] ?? '')}" />
+          </div>`;
+      }
+      html += `
+        <div class="tire-card">
+          <div class="tire-header">
+            <span>🛞 Posición ${i}</span>
+            <span id="avg-badge-${i}" class="avg-badge">Prom: -/-</span>
+          </div>
+          <div class="field" style="margin-bottom:6px;">
+            <label>Presión ${i} (PSI)</label>
+            <input id="ed-p${i}" class="psi-input" type="number" step="0.1" inputmode="decimal" placeholder="PSI" value="${esc(psiVal)}" />
+          </div>
+          <div class="rem-row" style="margin-top:2px;">
+            <span></span>
+            <span style="text-align:center;">Rem Ext</span>
+            <span style="text-align:center;">Rem Int</span>
+          </div>
+          ${rowsHtml}
+        </div>`;
+    }
+    $('ed-tires-container').innerHTML = html;
+
+    const refreshAvg = pos => {
+      const ev = Array.from(document.querySelectorAll(`.rem-e[data-pos="${pos}"]`)).map(x => x.value);
+      const iv = Array.from(document.querySelectorAll(`.rem-i[data-pos="${pos}"]`)).map(x => x.value);
+      state.editorRawRems[`e${pos}`] = ev;
+      state.editorRawRems[`i${pos}`] = iv;
+      const ae = calcCeilAvg(ev);
+      const ai = calcCeilAvg(iv);
+      $(`avg-badge-${pos}`).textContent = `Prom: ${ae === '' ? '-' : ae}/${ai === '' ? '-' : ai}`;
+    };
+
+    for (let i = 1; i <= n; i++) refreshAvg(i);
+    $('ed-tires-container').querySelectorAll('.rem-e, .rem-i').forEach(inp => {
+      inp.oninput = () => refreshAvg(inp.dataset.pos);
+    });
+  }
+
+  function openEditor(vehicleCode, existingRecordId = null) {
+    const vehicle = getVehicles().find(v => v.code === vehicleCode);
+    if (!vehicle) return;
+    const curW = getCurrentWeekObj();
+    const rec = existingRecordId
+      ? getRecords().find(r => r.id === existingRecordId)
+      : getRecords().find(r => r.vehicleCode === vehicleCode && Number(r.weekNumber) === curW.weekNumber && Number(r.gestion) === curW.gestion);
+
+    state.editingVehicleCode = vehicleCode;
+    state.editingRecordId = rec ? rec.id : null;
+    state.editorRemCount = rec?.remCount || getRemCount();
+    state.editorRawRems = rec?.rawRems ? JSON.parse(JSON.stringify(rec.rawRems)) : {};
+
+    const now = new Date();
+    $('ed-title').textContent = `Equipo ${vehicleCode}`;
+    $('ed-subtitle').textContent = `${vehicle.classification} · Gestión ${curW.gestion} · Semana ${curW.weekNumber}`;
+    $('ed-date').value = rec?.date || fmtDateISO(now);
+    $('ed-time').value = rec?.time || fmtTimeHM(now);
+    $('ed-horometro').value = rec?.horometro ?? '';
+    $('ed-turno').value = rec?.turno || (now.getHours() >= 6 && now.getHours() < 18 ? 'Turno Dia' : 'Turno Noche');
+    $('ed-obs').value = rec?.observations || '';
+    $('ed-rem-count').value = String(state.editorRemCount);
+    $('btn-ed-delete').classList.toggle('hidden', !rec);
+
+    renderEditorTires(vehicle, rec);
+    updateHorometerValidation();
+    $('editor-modal').classList.remove('hidden');
+  }
+
+  function closeEditor() {
+    $('editor-modal').classList.add('hidden');
+    state.editingVehicleCode = null;
+    state.editingRecordId = null;
+  }
+
+  function saveRecordFromEditor() {
+    const code = state.editingVehicleCode;
+    const vehicle = getVehicles().find(v => v.code === code);
+    if (!vehicle) return;
+    const curW = getCurrentWeekObj();
+    const n = tireCountForClass(vehicle.classification);
+    const records = getRecords();
+    const nowIso = new Date().toISOString();
+
+    let rec = state.editingRecordId ? records.find(r => r.id === state.editingRecordId) : null;
+    if (!rec) { rec = { id: uid(), historyId: uid(), capturedUtc: nowIso }; records.push(rec); }
+
+    rec.vehicleCode = code;
+    rec.gestion = curW.gestion;
+    rec.weekNumber = curW.weekNumber;
+    rec.date = $('ed-date').value;
+    rec.time = $('ed-time').value;
+    rec.horometro = $('ed-horometro').value;
+    rec.turno = $('ed-turno').value;
+    rec.observations = $('ed-obs').value.trim();
+    rec.remCount = state.editorRemCount;
+    rec.rawRems = JSON.parse(JSON.stringify(state.editorRawRems));
+    rec.registrarId = state.currentUser.id;
+    rec.registrarName = state.currentUser.username;
+    rec.updatedAtUtc = nowIso;
+    rec.pendingSync = true;
+
+    for (let i = 1; i <= 6; i++) {
+      if (i <= n) {
+        rec['p'+i] = $(`ed-p${i}`)?.value ?? '';
+        const ae = calcCeilAvg(state.editorRawRems[`e${i}`] || []);
+        const ai = calcCeilAvg(state.editorRawRems[`i${i}`] || []);
+        rec['re'+i] = ae === '' ? '' : ae;
+        rec['ri'+i] = ai === '' ? '' : ai;
+      } else {
+        rec['p'+i] = ''; rec['re'+i] = ''; rec['ri'+i] = '';
+      }
+    }
+
+    saveRecords(records);
+    logUserEvent('REGISTRO_COCADA', `Equipo ${code} Sem ${curW.weekNumber} (${rec.turno}) Horóm=${rec.horometro}`);
+    closeEditor();
+    toast(`Guardado ${code} (Sem ${curW.weekNumber}).`);
+    renderAll();
+    if (navigator.onLine && getSettings().webAppUrl) syncRecordsToCloud();
+  }
+
+  function deleteVehicleWeekRecord() {
+    const code = state.editingVehicleCode;
+    const curW = getCurrentWeekObj();
+    if (!confirm(`Se borrarán los datos del equipo ${code} para la semana ${curW.weekNumber}. ¿Continuar?`)) return;
+    saveRecords(getRecords().filter(r => !(r.vehicleCode === code && Number(r.weekNumber) === curW.weekNumber && Number(r.gestion) === curW.gestion)));
+    const dels = getPendingDeletions();
+    dels.push({ vehicleCode: code, weekNumber: curW.weekNumber, gestion: curW.gestion, requestedUtc: new Date().toISOString() });
+    savePendingDeletions(dels);
+    closeEditor();
+    toast('Eliminado localmente.');
+    renderAll();
+  }
+
+  /* ================= REGISTROS (Admin) ================= */
+  function renderRecords() {
+    const showAll = $('chk-all-weeks').checked;
+    const curW = getCurrentWeekObj();
+    const all = getRecords().sort((a, b) => (b.updatedAtUtc || '').localeCompare(a.updatedAtUtc || ''));
+    const list = showAll ? all : all.filter(r => Number(r.weekNumber) === curW.weekNumber && Number(r.gestion) === curW.gestion);
+    const pending = list.filter(r => r.pendingSync).length;
+    $('kpi-r-total').textContent = list.length;
+    $('kpi-r-pending').textContent = pending;
+    $('kpi-r-synced').textContent = list.length - pending;
+
+    if (!list.length) {
+      $('records-list').innerHTML = `<div class="card muted" style="text-align:center;">No hay registros para mostrar.</div>`;
+      return;
+    }
+    $('records-list').innerHTML = list.map(r => {
+      const boxes = [1,2,3,4,5,6].filter(i => r['p'+i] !== '' || r['re'+i] !== '' || r['ri'+i] !== '')
+        .map(i => `<div class="rec-tire-box"><strong>P${i}</strong><br>${esc(r['p'+i]||'-')} PSI · ${esc(r['re'+i]||'-')}/${esc(r['ri'+i]||'-')}</div>`).join('');
+      return `
+        <div class="rec-item">
+          <div class="rec-top">
+            <div><strong>Equipo ${esc(r.vehicleCode)}</strong> <span class="muted">· Sem ${esc(r.weekNumber)} (${esc(r.gestion)})</span></div>
+            <span class="status-pill ${r.pendingSync ? 'pill-warn' : 'pill-ok'}">${r.pendingSync ? 'Pendiente' : 'En Sheets'}</span>
+          </div>
+          <div class="rec-meta">
+            📅 ${esc(r.date)} ${esc(r.time)} · ${esc(r.turno)} · Horóm: <strong>${esc(r.horometro || '-')}</strong><br>
+            👤 ${esc(r.registrarName || '-')} ${r.observations ? `· 💬 ${esc(r.observations)}` : ''}
+          </div>
+          ${boxes ? `<div class="rec-tires">${boxes}</div>` : ''}
+          <div style="margin-top:7px;"><button class="btn btn-outline btn-sm" data-edit="${esc(r.id)}" data-code="${esc(r.vehicleCode)}">Editar</button></div>
+        </div>`;
+    }).join('');
+    $('records-list').querySelectorAll('[data-edit]').forEach(btn => {
+      btn.onclick = () => openEditor(btn.dataset.code, btn.dataset.edit);
+    });
+  }
+
+  function exportCsv() {
+    const showAll = $('chk-all-weeks').checked;
+    const curW = getCurrentWeekObj();
+    const list = showAll ? getRecords() : getRecords().filter(r => Number(r.weekNumber) === curW.weekNumber && Number(r.gestion) === curW.gestion);
+    if (!list.length) { toast('No hay registros para exportar.'); return; }
+    const headers = ['Fecha','Hora','Vehiculo','Gestion','Semana','Turno','Horometro','Presion1','RemExt1','RemInt1','Presion2','RemExt2','RemInt2','Presion3','RemExt3','RemInt3','Presion4','RemExt4','RemInt4','Presion5','RemExt5','RemInt5','Presion6','RemExt6','RemInt6','Observaciones','Usuario','UltimaModificacion','PendienteSync'];
+    const cEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = list.map(r => [r.date,r.time,r.vehicleCode,r.gestion,r.weekNumber,r.turno,r.horometro,r.p1,r.re1,r.ri1,r.p2,r.re2,r.ri2,r.p3,r.re3,r.ri3,r.p4,r.re4,r.ri4,r.p5,r.re5,r.ri5,r.p6,r.re6,r.ri6,r.observations,r.registrarName,r.updatedAtUtc,r.pendingSync?'SI':'NO'].map(cEsc).join(','));
+    downloadBlob(new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' }), `cocadas_sem_${curW.weekNumber}_${curW.gestion}.csv`);
+    toast('CSV exportado.');
+  }
+
+  /* ================= CAMINOS (ex Fotos — SIN MODIFICAR FUNCIONALIDAD) ================= */
+  function renderPhotos() {
+    const folders = getFolders();
+    const photos = getPhotos();
+    $('folder-chips').innerHTML = ['Todas', ...folders, 'Sin carpeta'].map(f =>
+      `<button class="chip ${state.selectedFolder === f ? 'active' : ''}" data-folder="${esc(f)}">${esc(f)}</button>`
+    ).join('');
+    $('folder-chips').querySelectorAll('.chip').forEach(btn => {
+      btn.onclick = () => { state.selectedFolder = btn.dataset.folder; renderPhotos(); };
+    });
+    const filtered = photos.filter(p => state.selectedFolder === 'Todas' ? true : state.selectedFolder === 'Sin carpeta' ? !p.folder : p.folder === state.selectedFolder);
+    $('photos-count').textContent = state.selectPhotoMode ? `${filtered.length} fotos (seleccionadas: ${state.selectedPhotoIds.size})` : `${filtered.length} fotos`;
+    $('photo-select-actions').classList.toggle('hidden', !state.selectPhotoMode);
+    $('photos-empty').classList.toggle('hidden', filtered.length > 0);
+    $('photo-grid').innerHTML = filtered.map(p => {
+      const sel = state.selectedPhotoIds.has(p.id);
+      const hasGps = p.lat != null && p.lng != null;
+      const cloudTag = p.pendingSync ? ' · ⏳' : (p.driveFileUrl ? ' · ☁️' : '');
+      return `<div class="photo-card ${sel ? 'selected' : ''}" data-id="${esc(p.id)}">
+        <img src="${p.dataUrl}" alt="${esc(p.title)}" />
+        <span class="photo-gps ${hasGps ? '' : 'no-gps'}">${hasGps ? 'Con GPS' : 'Sin GPS'}${cloudTag}</span>
+        ${state.selectPhotoMode ? `<div class="photo-check">${sel ? '✓' : ''}</div>` : ''}
+        <div class="photo-info"><strong>${esc(p.folder || 'General')}</strong><br>${esc(fmtDateTimeDisp(p.capturedUtc))}</div>
+      </div>`;
+    }).join('');
+    $('photo-grid').querySelectorAll('.photo-card').forEach(el => {
+      el.onclick = () => {
+        const id = el.dataset.id;
+        if (state.selectPhotoMode) {
+          state.selectedPhotoIds.has(id) ? state.selectedPhotoIds.delete(id) : state.selectedPhotoIds.add(id);
+          renderPhotos();
+        } else openPhotoDetail(id);
+      };
+    });
+  }
+
+  function getGpsPosition() {
+    startContinuousGps();
+    return new Promise(resolve => {
+      if (!navigator.geolocation) return resolve(state.liveGps || null);
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const g = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, ts: Date.now() };
+          state.liveGps = g;
+          updateGpsUi();
+          resolve(g);
+        },
+        () => resolve(state.liveGps || null),
+        { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+      );
+    });
+  }
+
+  function compressImage(file, maxDim = 1024, quality = 0.72) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadCaminoToCloud(photo) {
+    if (!navigator.onLine || !getSettings().webAppUrl) return false;
+    try {
+      const res = await gsPost({ action: 'saveCamino', photo: { ...photo, user: state.currentUser?.username || '' } });
+      const all = getPhotos();
+      const target = all.find(p => p.id === photo.id);
+      if (target) {
+        target.pendingSync = false;
+        target.driveFileUrl = res.fileUrl || '';
+        target.driveFolderUrl = res.folderUrl || '';
+        savePhotos(all);
+      }
+      return true;
+    } catch { return false; }
+  }
+
+  async function syncPendingCaminos() {
+    if (!navigator.onLine) { toast('Sin internet.'); return; }
+    if (!getSettings().webAppUrl) { toast('Configura la URL de cocadas_backend.gs en Admin.'); return; }
+    const pending = getPhotos().filter(p => p.pendingSync);
+    if (!pending.length) { toast('Todas las fotos de Caminos están en la nube.'); return; }
+    let ok = 0;
+    for (const p of pending) {
+      if (await uploadCaminoToCloud(p)) ok++;
+    }
+    toast(`Caminos subidos a Drive/Sheets: ${ok}/${pending.length}`);
+    renderPhotos();
+  }
+
+  async function handlePhotoFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    toast('Actualizando ubicación GPS...');
+    const gps = await getGpsPosition();
+    const folder = (state.selectedFolder === 'Todas' || state.selectedFolder === 'Sin carpeta') ? 'General' : state.selectedFolder;
+    const photos = getPhotos();
+    const created = [];
+    for (const file of fileList) {
+      try {
+        const dataUrl = await compressImage(file);
+        const now = new Date();
+        const item = {
+          id: uid(),
+          title: `Camino_${fmtDateISO(now)}_${fmtTimeHM(now).replace(':','')}`,
+          folder,
+          dataUrl,
+          lat: gps?.lat ?? null,
+          lng: gps?.lng ?? null,
+          accuracy: gps?.accuracy != null ? Math.round(gps.accuracy) : null,
+          capturedUtc: now.toISOString(),
+          pendingSync: true,
+          driveFileUrl: '',
+        };
+        photos.unshift(item);
+        created.push(item);
+      } catch { toast('No se pudo guardar una foto.'); }
+    }
+    try { savePhotos(photos); toast(`${created.length} foto(s) guardada(s).`); } catch { toast('Memoria local llena.'); }
+    renderPhotos();
+
+    if (navigator.onLine && getSettings().webAppUrl && created.length) {
+      let ok = 0;
+      for (const it of created) { if (await uploadCaminoToCloud(it)) ok++; }
+      if (ok) toast(`✓ ${ok} foto(s) de Caminos subidas a Drive y Sheets.`);
+      renderPhotos();
+    }
+  }
+
+  function openPhotoDetail(id) {
+    const p = getPhotos().find(x => x.id === id);
+    if (!p) return;
+    state.activePhotoId = id;
+    $('pm-title').textContent = p.title || 'Foto';
+    $('pm-img').src = p.dataUrl;
+    const gpsText = (p.lat != null && p.lng != null) ? `Lat: ${p.lat.toFixed(6)} · Lng: ${p.lng.toFixed(6)}` : 'Sin ubicación GPS.';
+    $('pm-meta').innerHTML = `<strong>Carpeta:</strong> ${esc(p.folder || 'General')}<br><strong>Fecha:</strong> ${esc(fmtDateTimeDisp(p.capturedUtc))}<br><strong>GPS:</strong> ${esc(gpsText)}`;
+    $('photo-modal').classList.remove('hidden');
+  }
+
+  /* Pure-JS ZIP (STORE) for KMZ */
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function buildZipBlob(entries) {
+    const enc = new TextEncoder();
+    const parts = [], central = [];
+    let offset = 0;
+    for (const e of entries) {
+      const nb = enc.encode(e.name), data = e.data, crc = crc32(data);
+      const lh = new ArrayBuffer(30), lv = new DataView(lh);
+      lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint32(14,crc,true);
+      lv.setUint32(18,data.length,true); lv.setUint32(22,data.length,true); lv.setUint16(26,nb.length,true);
+      parts.push(new Uint8Array(lh), nb, data);
+      const ch = new ArrayBuffer(46), cv = new DataView(ch);
+      cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+      cv.setUint32(16,crc,true); cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true);
+      cv.setUint16(28,nb.length,true); cv.setUint32(42,offset,true);
+      central.push(new Uint8Array(ch), nb);
+      offset += 30 + nb.length + data.length;
+    }
+    const cdSize = central.reduce((s,b) => s + b.length, 0);
+    const eocd = new ArrayBuffer(22), ev = new DataView(eocd);
+    ev.setUint32(0,0x06054b50,true); ev.setUint16(8,entries.length,true); ev.setUint16(10,entries.length,true);
+    ev.setUint32(12,cdSize,true); ev.setUint32(16,offset,true);
+    return new Blob([...parts, ...central, new Uint8Array(eocd)], { type: 'application/vnd.google-earth.kmz' });
+  }
+  function blobToDataUrl(blob) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+  }
+
+  function exportKmz() {
+    const photos = getPhotos().filter(p => p.lat != null && p.lng != null);
+    if (!photos.length) { toast('No hay fotos con ubicación GPS para exportar.'); return; }
+    const entries = [];
+    const placemarks = photos.map((p, i) => {
+      const fn = `foto_${i+1}.jpg`;
+      entries.push({ name: `files/${fn}`, data: b64ToBytes(p.dataUrl.split(',')[1]) });
+      return `<Placemark><name>${esc(p.title)}</name><description><![CDATA[<b>${esc(p.folder||'General')}</b><br>Lat: ${p.lat.toFixed(6)} Lng: ${p.lng.toFixed(6)}<br><img src='files/${fn}' width='420'/>]]></description><Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>`;
+    }).join('');
+    entries.unshift({ name: 'doc.kml', data: new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Caminos</name>${placemarks}</Document></kml>`) });
+    downloadBlob(buildZipBlob(entries), `caminos_${fmtDateISO(new Date())}.kmz`);
+    toast('KMZ exportado.');
+  }
+
+  /* ================= REGISTRO DE CORTES (NUEVA PESTAÑA) ================= */
+  function initCorteDefaults() {
+    const vehicles = getVehicles();
+    $('corte-vehicle').innerHTML = vehicles.map(v => `<option value="${esc(v.code)}">${esc(v.code)} — ${esc(v.classification)}</option>`).join('');
+    const now = new Date();
+    $('corte-date').value = fmtDateISO(now);
+    $('corte-time').value = fmtTimeHM(now);
+    $('corte-tz').value = '';
+    updateGpsUi();
+  }
+
+  function buildCorteKmzBlob(corte) {
+    const entries = [];
+    const imgsHtml = (corte.photos || []).map((p, idx) => {
+      const fn = `corte_${idx + 1}.jpg`;
+      entries.push({ name: `files/${fn}`, data: b64ToBytes(p.dataUrl.split(',')[1]) });
+      return `<div style="margin-top:6px"><img src="files/${fn}" width="420"/></div>`;
+    }).join('');
+    const lat = corte.lat ?? 0, lng = corte.lng ?? 0;
+    const kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Corte ${esc(corte.vehicleCode)} Pos ${esc(corte.position)}</name>
+<Placemark><name>Corte ${esc(corte.vehicleCode)} - P${esc(corte.position)}</name>
+<description><![CDATA[<div><b>Equipo:</b> ${esc(corte.vehicleCode)} | <b>Posición:</b> ${esc(corte.position)}<br>
+<b>Profundidad:</b> ${esc(corte.depth)} mm | <b>Longitud:</b> ${esc(corte.length)} cm<br>
+<b>Fecha/Hora:</b> ${esc(corte.date)} ${esc(corte.time)} (${esc(corte.timezone)})<br>
+<b>Obs:</b> ${esc(corte.observations || '-')}${imgsHtml}</div>]]></description>
+<Point><coordinates>${lng},${lat},0</coordinates></Point></Placemark></Document></kml>`;
+    entries.unshift({ name: 'doc.kml', data: new TextEncoder().encode(kml) });
+    return buildZipBlob(entries);
+  }
+
+  async function saveCorte() {
+    const vehicleCode = $('corte-vehicle').value;
+    const position = $('corte-position').value;
+    const depth = $('corte-depth').value;
+    const length = $('corte-length').value;
+    if (!vehicleCode || depth === '' || length === '') {
+      toast('Completa Equipo, Profundidad y Longitud.');
+      return;
+    }
+    let gps = state.corteDraftGps;
+    if (!gps) {
+      toast('Obteniendo GPS del corte...');
+      gps = await getGpsPosition();
+    }
+    const corte = {
+      id: uid(),
+      vehicleCode,
+      position,
+      depth: Number(depth),
+      length: Number(length),
+      date: $('corte-date').value || fmtDateISO(new Date()),
+      time: $('corte-time').value || fmtTimeHM(new Date()),
+      timezone: $('corte-tz').value.trim() || 'No especificada',
+      observations: $('corte-obs').value.trim(),
+      lat: gps?.lat ?? null,
+      lng: gps?.lng ?? null,
+      user: state.currentUser?.username || '',
+      photos: state.corteDraftPhotos.slice(),
+      pendingSync: true,
+      driveFolderUrl: '',
+      kmzUrl: '',
+      createdUtc: new Date().toISOString(),
+    };
+    const cortes = getCortes();
+    cortes.unshift(corte);
+    try { saveCortes(cortes); } catch { toast('Memoria llena. Elimina cortes antiguos.'); return; }
+
+    // Reset draft
+    state.corteDraftPhotos = [];
+    state.corteDraftGps = null;
+    $('corte-depth').value = '';
+    $('corte-length').value = '';
+    $('corte-obs').value = '';
+    $('corte-photo-count').textContent = '0';
+    $('corte-thumbs').innerHTML = '';
+    $('corte-gps-status').textContent = 'GPS: pendiente de captura.';
+
+    toast('Corte guardado en carpeta interna.');
+    renderCortes();
+    renderBadges();
+
+    // Auto-upload to Drive + Sheets if online & configured
+    if (navigator.onLine && getSettings().webAppUrl) {
+      toast('Subiendo corte y KMZ a Google Drive...');
+      const ok = await uploadCorteToCloud(corte);
+      if (ok) toast('✓ Corte guardado en Google Drive y Sheets.');
+      renderCortes();
+      renderBadges();
+    }
+  }
+
+  async function shareCorteWhatsApp(corte) {
+    // Guardado automático en la nube al compartir el KMZ
+    if (corte.pendingSync && navigator.onLine && getSettings().webAppUrl) {
+      toast('Guardando corte y KMZ en la nube...');
+      const ok = await uploadCorteToCloud(corte);
+      if (ok) {
+        corte = getCortes().find(x => x.id === corte.id) || corte;
+        renderCortes();
+        renderBadges();
+      }
+    }
+
+    const text = [
+      `*COCADAS V 1.0 — REPORTE DE CORTE*`,
+      `🛞 *Equipo:* ${corte.vehicleCode} | *Posición:* ${corte.position}`,
+      `📏 *Profundidad:* ${corte.depth} mm | *Longitud:* ${corte.length} cm`,
+      `🕐 *Zona horaria (neumático):* ${corte.timezone}`,
+      `📅 *Fecha:* ${corte.date} ${corte.time}`,
+      corte.lat != null ? `📍 *GPS:* ${corte.lat.toFixed(6)}, ${corte.lng.toFixed(6)}` : `📍 *GPS:* Sin ubicación`,
+      corte.observations ? `📝 *Obs:* ${corte.observations}` : null,
+      `👤 *Registró:* ${corte.user}`,
+      corte.driveFolderUrl ? `☁️ *Carpeta Drive (fotos + KMZ):* ${corte.driveFolderUrl}` : null,
+    ].filter(Boolean).join('\n');
+
+    const kmzBlob = buildCorteKmzBlob(corte);
+    const kmzName = `Corte_${corte.vehicleCode}_Pos${corte.position}_${corte.date}.kmz`;
+    try {
+      const kmzFile = new File([kmzBlob], kmzName, { type: 'application/vnd.google-earth.kmz' });
+      if (navigator.canShare && navigator.canShare({ files: [kmzFile] })) {
+        await navigator.share({ title: `Corte ${corte.vehicleCode} Pos ${corte.position}`, text, files: [kmzFile] });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    // Fallback: descarga KMZ + abre WhatsApp con toda la info
+    downloadBlob(kmzBlob, kmzName);
+    toast('KMZ descargado. Adjúntalo en WhatsApp.');
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  function renderCortes() {
+    const list = getCortes();
+    if (!list.length) {
+      $('cortes-list').innerHTML = `<div class="muted" style="text-align:center;">No hay cortes registrados en la carpeta interna.</div>`;
+      return;
+    }
+    $('cortes-list').innerHTML = list.map(c => `
+      <div class="rec-item">
+        <div class="rec-top">
+          <strong>Equipo ${esc(c.vehicleCode)} · Pos ${esc(c.position)}</strong>
+          <span class="status-pill ${c.pendingSync ? 'pill-warn' : 'pill-ok'}">${c.pendingSync ? 'Pendiente Drive' : 'En la nube'}</span>
+        </div>
+        <div class="rec-meta">
+          📏 Prof: <strong>${esc(c.depth)} mm</strong> · Long: <strong>${esc(c.length)} cm</strong><br>
+          📅 ${esc(c.date)} ${esc(c.time)} (${esc(c.timezone)})<br>
+          ${c.lat != null ? `📍 ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · ` : ''}🖼 ${(c.photos||[]).length} foto(s)
+          ${c.observations ? `<br>💬 ${esc(c.observations)}` : ''}
+          ${c.driveFolderUrl ? `<br><a href="${esc(c.driveFolderUrl)}" target="_blank" style="color:var(--primary);font-weight:700;">☁️ Abrir carpeta en Drive</a>` : ''}
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn btn-wa btn-sm" style="width:100%;" data-wa="${esc(c.id)}">📲 Enviar WhatsApp</button>
+          <button class="btn btn-outline btn-sm" style="width:100%;" data-kmz="${esc(c.id)}">🗺 Descargar KMZ</button>
+        </div>
+        <button class="btn btn-danger btn-sm" style="width:100%;margin-top:6px;" data-delc="${esc(c.id)}">🗑 Eliminar</button>
+      </div>`).join('');
+
+    $('cortes-list').querySelectorAll('[data-wa]').forEach(b => {
+      b.onclick = () => { const c = getCortes().find(x => x.id === b.dataset.wa); if (c) shareCorteWhatsApp(c); };
+    });
+    $('cortes-list').querySelectorAll('[data-kmz]').forEach(b => {
+      b.onclick = () => {
+        const c = getCortes().find(x => x.id === b.dataset.kmz);
+        if (!c) return;
+        downloadBlob(buildCorteKmzBlob(c), `Corte_${c.vehicleCode}_Pos${c.position}_${c.date}.kmz`);
+      };
+    });
+    $('cortes-list').querySelectorAll('[data-delc]').forEach(b => {
+      b.onclick = () => {
+        if (!confirm('¿Eliminar este corte de la carpeta interna?')) return;
+        saveCortes(getCortes().filter(x => x.id !== b.dataset.delc));
+        renderCortes(); renderBadges();
+      };
+    });
+  }
+
+  /* ================= ADMIN ================= */
+  function renderAdmin() {
+    const isAdmin = !!state.currentUser?.isAdmin;
+    $('admin-denied').classList.toggle('hidden', isAdmin);
+    $('admin-panel').classList.toggle('hidden', !isAdmin);
+    if (!isAdmin) return;
+
+    const s = getSettings();
+    $('cfg-spreadsheet-id').value = s.spreadsheetId || '';
+    $('cfg-webapp-url').value = s.webAppUrl || '';
+    const badge = $('conn-badge');
+    badge.textContent = s.webAppUrl ? 'Configurado' : 'Sin configurar';
+    badge.className = 'status-pill ' + (s.webAppUrl ? 'pill-ok' : 'pill-warn');
+
+    const lastSync = localStorage.getItem(KEYS.lastUsersSync);
+    if (lastSync) $('last-users-sync').textContent = `Última sincronización de usuarios: ${fmtDateTimeDisp(lastSync)}`;
+
+    const weeks = getWeeks();
+    if (weeks.length) {
+      $('adm-week-summary').textContent = `Rango: ${weeks[0].start} al ${weeks[weeks.length-1].end} | Gestión ${weeks[0].gestion} | Semanas: ${weeks.length}`;
+    }
+
+    const users = getUsers().filter(u => !u.deleted);
+    $('users-count').textContent = users.length;
+    $('adm-users-list').innerHTML = users.map(u => `
+      <div class="list-row">
+        <div><strong>${esc(u.username)}</strong><span class="muted">${u.isAdmin ? ' · Admin' : ' · Usuario'}</span></div>
+        <button class="btn btn-outline btn-sm" data-sel-user="${esc(u.id)}">Editar</button>
+      </div>`).join('');
+    $('adm-users-list').querySelectorAll('[data-sel-user]').forEach(btn => {
+      btn.onclick = () => {
+        const u = users.find(x => x.id === btn.dataset.selUser);
+        if (!u) return;
+        state.selectedAdminUserId = u.id;
+        $('adm-user-name').value = u.username;
+        $('adm-user-pass').value = '';
+        $('adm-user-admin').checked = !!u.isAdmin;
+      };
+    });
+
+    const vehicles = getVehicles();
+    $('vehicles-count').textContent = vehicles.length;
+    $('adm-veh-list').innerHTML = vehicles.map(v => `
+      <div class="list-row">
+        <div><strong>${esc(v.code)}</strong><div class="muted">${esc(v.classification)}</div></div>
+        <button class="btn btn-outline btn-sm" data-sel-veh="${esc(v.code)}">Editar</button>
+      </div>`).join('');
+    $('adm-veh-list').querySelectorAll('[data-sel-veh]').forEach(btn => {
+      btn.onclick = () => {
+        const v = vehicles.find(x => x.code === btn.dataset.selVeh);
+        if (!v) return;
+        state.selectedAdminVehCode = v.code;
+        $('adm-veh-code').value = v.code;
+        $('adm-veh-class').value = v.classification;
+      };
+    });
+  }
+
+  function downloadBlob(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  /* ================= EVENTS ================= */
+  function bindEvents() {
+    window.addEventListener('online', updateNet);
+    window.addEventListener('offline', updateNet);
+
+    $('btn-theme').onclick = toggleTheme;
+    $('btn-login-theme').onclick = toggleTheme;
+    $('btn-login-sync').onclick = connectAndSyncOnLogin;
+    $('btn-toggle-login-conn').onclick = () => {
+      $('login-conn-fields').classList.toggle('hidden');
+    };
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      $('btn-pwa-install').classList.remove('hidden');
+    });
+    $('btn-pwa-install').onclick = async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      $('btn-pwa-install').classList.add('hidden');
+    };
+    $('btn-login').onclick = handleLogin;
+    $('login-pass').onkeydown = e => { if (e.key === 'Enter') handleLogin(); };
+    $('btn-logout').onclick = logout;
+    $('btn-header-sync').onclick = () => { syncRecordsToCloud(); syncPendingCortes(); };
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+
+    $('week-select').onchange = e => {
+      if (!state.currentUser?.isAdmin) return;
+      localStorage.setItem(KEYS.currentWeek, e.target.value);
+      renderAll();
+    };
+    $('vehicle-search').oninput = renderVehicles;
+    $('global-rem-count').onchange = e => {
+      localStorage.setItem(KEYS.remCount, e.target.value);
+      toast(`Lecturas de cocada configuradas en ${e.target.value}.`);
+    };
+
+    // Next year prompt
+    $('btn-generate-next-year').onclick = () => {
+      const startIso = $('prompt-next-year-date').value;
+      const lastW = getWeeks()[getWeeks().length - 1];
+      if (!startIso) { toast('Selecciona la fecha de inicio.'); return; }
+      const nextY = Number(lastW?.gestion || 2027) + 1;
+      save(KEYS.weeks, generateGestionWeeks(nextY, startIso));
+      localStorage.setItem(KEYS.currentWeek, `${nextY}-S1`);
+      toast(`Gestión ${nextY} generada desde ${startIso}.`);
+      renderAll();
+    };
+
+    // Editor
+    $('btn-close-editor').onclick = closeEditor;
+    $('btn-cancel-editor').onclick = closeEditor;
+    $('btn-save-record').onclick = saveRecordFromEditor;
+    $('btn-ed-delete').onclick = deleteVehicleWeekRecord;
+    $('ed-horometro').oninput = updateHorometerValidation;
+    $('ed-date').onchange = updateHorometerValidation;
+    $('ed-time').onchange = updateHorometerValidation;
+    $('ed-rem-count').onchange = e => {
+      state.editorRemCount = Number(e.target.value);
+      const vehicle = getVehicles().find(v => v.code === state.editingVehicleCode);
+      const rec = getRecords().find(r => r.id === state.editingRecordId);
+      if (vehicle) renderEditorTires(vehicle, rec);
+    };
+
+    // Registros
+    $('btn-sync-records').onclick = syncRecordsToCloud;
+    $('btn-export-csv').onclick = exportCsv;
+    $('chk-all-weeks').onchange = renderRecords;
+
+    // Caminos (Fotos + subida a nube)
+    $('btn-capture-photo').onclick = () => { getGpsPosition(); $('photo-file-input').click(); };
+    $('photo-file-input').onchange = e => { handlePhotoFiles(e.target.files); e.target.value = ''; };
+    $('btn-export-kmz').onclick = exportKmz;
+    $('btn-sync-caminos').onclick = syncPendingCaminos;
+    $('btn-new-folder').onclick = () => {
+      const name = prompt('Nombre de la nueva carpeta:');
+      if (!name || !name.trim()) return;
+      const folders = getFolders();
+      if (folders.some(f => f.toLowerCase() === name.trim().toLowerCase())) { toast('Ya existe una carpeta con ese nombre.'); return; }
+      folders.push(name.trim()); saveFolders(folders); state.selectedFolder = name.trim(); renderPhotos();
+    };
+    $('btn-toggle-select').onclick = () => { state.selectPhotoMode = !state.selectPhotoMode; state.selectedPhotoIds.clear(); renderPhotos(); };
+    $('btn-delete-selected-photos').onclick = () => {
+      if (!state.selectedPhotoIds.size) { toast('No hay fotos seleccionadas.'); return; }
+      if (!confirm(`¿Eliminar ${state.selectedPhotoIds.size} foto(s)?`)) return;
+      savePhotos(getPhotos().filter(p => !state.selectedPhotoIds.has(p.id)));
+      state.selectedPhotoIds.clear(); state.selectPhotoMode = false; renderPhotos();
+    };
+    $('btn-close-pm').onclick = () => $('photo-modal').classList.add('hidden');
+    $('btn-pm-close').onclick = () => $('photo-modal').classList.add('hidden');
+    $('btn-pm-delete').onclick = () => {
+      if (!confirm('¿Eliminar esta foto?')) return;
+      savePhotos(getPhotos().filter(p => p.id !== state.activePhotoId));
+      $('photo-modal').classList.add('hidden'); renderPhotos();
+    };
+
+    // Cortes
+    $('btn-corte-photo').onclick = () => { getGpsPosition(); $('corte-photo-input').click(); };
+    $('corte-photo-input').onchange = async e => {
+      for (const f of (e.target.files || [])) {
+        try {
+          const dataUrl = await compressImage(f, 1024, 0.72);
+          state.corteDraftPhotos.push({ dataUrl });
+        } catch {}
+      }
+      $('corte-photo-count').textContent = state.corteDraftPhotos.length;
+      $('corte-thumbs').innerHTML = state.corteDraftPhotos.map(p => `<img src="${p.dataUrl}" alt="Corte" />`).join('');
+      e.target.value = '';
+    };
+    $('btn-save-corte').onclick = saveCorte;
+    $('btn-sync-cortes').onclick = syncPendingCortes;
+
+    // Admin
+    const saveGoogleConfigFromInputs = () => {
+      const cleanId = extractSpreadsheetId($('cfg-spreadsheet-id').value);
+      const url = $('cfg-webapp-url').value.trim();
+      $('cfg-spreadsheet-id').value = cleanId;
+      save(KEYS.settings, { spreadsheetId: cleanId, webAppUrl: url });
+      return { spreadsheetId: cleanId, webAppUrl: url };
+    };
+    $('btn-save-google').onclick = () => {
+      saveGoogleConfigFromInputs();
+      toast('Configuración guardada.');
+      renderAdmin();
+    };
+    $('btn-test-google').onclick = async () => {
+      const cfg = saveGoogleConfigFromInputs();
+      renderAdmin();
+      if (!cfg.webAppUrl) { toast('Pega primero la URL /exec del Web App.'); return; }
+      try {
+        toast('Probando conexión...');
+        const res = await gsGet('ping');
+        toast(`✓ Conectado: ${res.app} | Drive: ${res.driveFolderName}`);
+      } catch (err) { toast('Error: ' + err.message); }
+    };
+    $('btn-sync-users').onclick = syncUsersWithCloud;
+
+    $('btn-build-calendar').onclick = () => {
+      const y = Number($('adm-cal-year').value);
+      const st = $('adm-cal-start').value;
+      if (!y || !st) { toast('Ingresa gestión y fecha inicio.'); return; }
+      const weeks = generateGestionWeeks(y, st);
+      save(KEYS.weeks, weeks);
+      localStorage.setItem(KEYS.currentWeek, `${y}-S1`);
+      toast(`Calendario Gestión ${y} generado (${weeks.length} semanas).`);
+      renderAll();
+    };
+    $('btn-sync-calendar').onclick = async () => {
+      try {
+        await gsPost({ action: 'saveCalendar', weeks: getWeeks() });
+        toast('Calendario guardado en Google Sheets.');
+      } catch (err) { toast('Error: ' + err.message); }
+    };
+
+    $('btn-new-user').onclick = () => {
+      state.selectedAdminUserId = null;
+      $('adm-user-name').value = ''; $('adm-user-pass').value = ''; $('adm-user-admin').checked = false;
+    };
+    $('btn-save-user').onclick = async () => {
+      const uname = $('adm-user-name').value.trim().toUpperCase();
+      const pass = $('adm-user-pass').value;
+      const isAdmin = $('adm-user-admin').checked;
+      if (!uname) { toast('El usuario es obligatorio.'); return; }
+      const users = getUsers();
+      let savedUser = null;
+      if (state.selectedAdminUserId) {
+        const u = users.find(x => x.id === state.selectedAdminUserId);
+        if (!u) return;
+        u.username = uname; u.isAdmin = isAdmin;
+        if (pass) { const { salt, hash } = await hashPassword(pass); u.passwordSalt = salt; u.passwordHash = hash; }
+        u.updatedUtc = new Date().toISOString();
+        savedUser = u;
+      } else {
+        if (!pass) { toast('Contraseña obligatoria.'); return; }
+        const { salt, hash } = await hashPassword(pass);
+        savedUser = { id: uid(), username: uname, passwordSalt: salt, passwordHash: hash, isAdmin, createdUtc: new Date().toISOString(), updatedUtc: new Date().toISOString(), deleted: false };
+        users.push(savedUser);
+      }
+      saveUsers(users);
+      if (navigator.onLine && getSettings().webAppUrl) {
+        gsPost({ action: 'saveUser', user: savedUser }).catch(() => {});
+      }
+      $('btn-new-user').click();
+      renderAdmin();
+      toast('Usuario guardado (local + Sheets).');
+    };
+    $('btn-del-user').onclick = () => {
+      if (!state.selectedAdminUserId) return;
+      if (state.selectedAdminUserId === state.currentUser.id) { toast('No puede eliminar su usuario activo.'); return; }
+      const users = getUsers();
+      const u = users.find(x => x.id === state.selectedAdminUserId);
+      if (!u) return;
+      if (!confirm(`¿Eliminar a ${u.username}?`)) return;
+      u.deleted = true; u.updatedUtc = new Date().toISOString();
+      saveUsers(users);
+      if (navigator.onLine && getSettings().webAppUrl) {
+        gsPost({ action: 'deleteUser', userId: u.id, username: u.username }).catch(() => {});
+      }
+      $('btn-new-user').click();
+      renderAdmin();
+      toast('Usuario eliminado.');
+    };
+
+    $('btn-new-veh').onclick = () => { state.selectedAdminVehCode = null; $('adm-veh-code').value = ''; };
+    $('btn-save-veh').onclick = () => {
+      const code = $('adm-veh-code').value.trim().toUpperCase();
+      const cls = $('adm-veh-class').value;
+      if (!code) return;
+      const vehicles = getVehicles();
+      if (state.selectedAdminVehCode) {
+        const v = vehicles.find(x => x.code === state.selectedAdminVehCode);
+        if (v) { v.code = code; v.classification = cls; }
+      } else {
+        if (vehicles.some(x => x.code === code)) { toast('El equipo ya existe.'); return; }
+        vehicles.push({ code, classification: cls });
+      }
+      saveVehicles(vehicles);
+      initCorteDefaults();
+      $('btn-new-veh').click();
+      renderAll();
+      toast('Equipo guardado.');
+    };
+    $('btn-del-veh').onclick = () => {
+      if (!state.selectedAdminVehCode || !confirm(`¿Eliminar ${state.selectedAdminVehCode}?`)) return;
+      saveVehicles(getVehicles().filter(v => v.code !== state.selectedAdminVehCode));
+      initCorteDefaults();
+      $('btn-new-veh').click();
+      renderAll();
+    };
+
+    $('btn-export-backup').onclick = () => {
+      downloadBlob(new Blob([JSON.stringify({ exportedUtc: new Date().toISOString(), vehicles: getVehicles(), records: getRecords(), folders: getFolders(), cortes: getCortes(), weeks: getWeeks(), settings: getSettings() }, null, 2)], { type: 'application/json' }), `cocadas_backup_${fmtDateISO(new Date())}.json`);
+      toast('Backup exportado.');
+    };
+    $('btn-import-backup').onclick = () => $('backup-file-input').click();
+    $('backup-file-input').onchange = async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (Array.isArray(d.vehicles)) saveVehicles(d.vehicles);
+        if (Array.isArray(d.records)) saveRecords(d.records);
+        if (Array.isArray(d.folders)) saveFolders(d.folders);
+        if (Array.isArray(d.cortes)) saveCortes(d.cortes);
+        if (Array.isArray(d.weeks)) save(KEYS.weeks, d.weeks);
+        toast('Backup importado.'); renderAll();
+      } catch { toast('Archivo inválido.'); }
+      e.target.value = '';
+    };
+  }
+
+  /* ================= INIT ================= */
+  bootstrapDefaults();
+  startContinuousGps();
+  updateNet();
+  checkLoginMode();
+  bindEvents();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

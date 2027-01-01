@@ -1,0 +1,7 @@
+*.apk
+*.xlsx
+google_service_account.json
+*.jks
+*.keystore
+.env
+REPORTE_*.md

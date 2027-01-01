@@ -1,0 +1,26 @@
+{
+  "name": "Cocadas V 1.0",
+  "short_name": "Cocadas",
+  "description": "Inspección de presión, cocadas, caminos y cortes de neumáticos con Google Sheets y Drive.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F2F44",
+  "theme_color": "#0F2F44",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
