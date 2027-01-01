@@ -97,7 +97,7 @@ function doGet(e) {
   try {
     const params = (e && e.parameter) || {};
     const action = params.action || 'ping';
-    const ss = getSpreadsheet_(params.spreadsheetId);
+    const ss = getSpreadsheet_();
     ensureAllSheets_(ss);
 
     if (action === 'ping') {
@@ -105,6 +105,8 @@ function doGet(e) {
       return jsonResponse_({
         ok: true,
         app: 'Cocadas V 1.0',
+        sheetName: ss.getName(),
+        sheetUrl: ss.getUrl(),
         sheets: ss.getSheets().map(s => s.getName()),
         driveFolderName: folder.getName(),
         driveFolderUrl: folder.getUrl(),
@@ -143,7 +145,7 @@ function doPost(e) {
     const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     const payload = JSON.parse(raw);
     const action = payload.action || '';
-    const ss = getSpreadsheet_(payload.spreadsheetId);
+    const ss = getSpreadsheet_();
     ensureAllSheets_(ss);
 
     if (action === 'syncRecords') {
@@ -194,9 +196,9 @@ function doPost(e) {
 
 /* ================= SPREADSHEET HELPERS ================= */
 
-function getSpreadsheet_(overrideId) {
+function getSpreadsheet_() {
   const props = PropertiesService.getScriptProperties();
-  const id = (overrideId || '').trim() || (CONFIG.SPREADSHEET_ID || '').trim() || props.getProperty('SHEET_ID') || '';
+  const id = (CONFIG.SPREADSHEET_ID || '').trim() || props.getProperty('SHEET_ID') || '';
   if (id) {
     try { return SpreadsheetApp.openById(id); } catch (e) { /* fallback */ }
   }

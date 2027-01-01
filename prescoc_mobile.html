@@ -536,7 +536,7 @@
       <div class="login-brand">
         <div class="login-logo">C</div>
         <h1>Cocadas V 1.0</h1>
-        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.3</span></p>
+        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.4</span></p>
         <div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surface-alt);border:1px solid var(--border);">
           <span id="login-net-dot" class="net-dot"></span>
           <span id="login-net-label">Verificando conexión...</span>
@@ -551,13 +551,10 @@
         </div>
         <div id="login-conn-fields">
           <div class="field" style="margin-bottom:6px;">
-            <label for="login-sheet-id">Spreadsheet ID</label>
-            <input id="login-sheet-id" class="input" type="text" placeholder="ID o link del Google Sheets" style="font-size:13px;padding:7px 9px;" />
-          </div>
-          <div class="field" style="margin-bottom:6px;">
             <label for="login-webapp-url">URL del Web App (<code>/exec</code>)</label>
             <input id="login-webapp-url" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:13px;padding:7px 9px;" />
           </div>
+          <div class="muted" style="margin-bottom:6px;">El script conecta automáticamente con la hoja creada en tu carpeta de Drive.</div>
           <button id="btn-login-sync" class="btn btn-primary btn-sm" style="width:100%;">↻ Conectar y sincronizar</button>
         </div>
         <button id="btn-toggle-login-conn" class="btn btn-outline btn-sm hidden" style="width:100%;margin-top:4px;">Configurar conexión</button>
@@ -806,13 +803,10 @@
             Despliega <code>cocadas_backend.gs</code> en tu Google Sheets (<em>Extensiones → Apps Script → Implementar como Aplicación web</em>) y pega aquí la URL <code>/exec</code>. Así se conectan <code>Hoja 1</code>, <code>USUARIOS</code>, <code>CORTES</code> y la carpeta de Google Drive.
           </div>
           <div class="field">
-            <label for="cfg-spreadsheet-id">Spreadsheet ID</label>
-            <input id="cfg-spreadsheet-id" class="input" type="text" placeholder="PEGAR_SPREADSHEET_ID_AQUI" />
-          </div>
-          <div class="field">
             <label for="cfg-webapp-url">URL del Web App (<code>cocadas_backend.gs</code>)</label>
             <input id="cfg-webapp-url" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
           </div>
+          <div id="cfg-sheet-linked" class="muted" style="margin-bottom:8px;">Hoja vinculada: automática desde el script.</div>
           <div class="btn-row">
             <button id="btn-save-google" class="btn btn-primary btn-sm" style="width:100%;">Guardar config</button>
             <button id="btn-test-google" class="btn btn-ok btn-sm" style="width:100%;">Probar conexión</button>
@@ -995,7 +989,6 @@
   'use strict';
 
   /* ================= CONSTANTS ================= */
-  const DEFAULT_SPREADSHEET_ID = '15cMAga_XXtZ23bJ4MUAx2rlIIHB6qJQAOTUF8RZeW4o';
   const CLASSIFICATIONS = [
     'Presion ITRACK - 6 Posiciones',
     'Presion ITRACK - 4 Posiciones',
@@ -1300,7 +1293,15 @@
   }
 
   /* ================= DATA ACCESSORS ================= */
-  const getSettings = () => Object.assign({ spreadsheetId: DEFAULT_SPREADSHEET_ID, webAppUrl: '' }, load(KEYS.settings, {}));
+  const getSettings = () => {
+    const raw = load(KEYS.settings, {}) || {};
+    // Nunca usar spreadsheetId viejo: la conexión es EXCLUSIVA mediante la URL del Web App (.gs)
+    return {
+      webAppUrl: String(raw.webAppUrl || '').trim(),
+      sheetName: raw.sheetName || '',
+      sheetUrl: raw.sheetUrl || '',
+    };
+  };
   const getUsers = () => load(KEYS.users, []);
   const saveUsers = arr => save(KEYS.users, arr);
   const getVehicles = () => load(KEYS.vehicles, []);
@@ -1342,22 +1343,14 @@
     $('global-rem-count').value = String(getRemCount());
   }
 
-  const extractSpreadsheetId = raw => {
-    const s = String(raw || '').trim();
-    const m = s.match(/\/d\/([a-zA-Z0-9_-]{20,})/);
-    if (m) return m[1];
-    return s.split('/')[0].split('?')[0].split('#')[0].trim();
-  };
-
   /* ================= GOOGLE APPS SCRIPT (.gs) API ================= */
   async function gsPost(bodyObj) {
-    const { spreadsheetId, webAppUrl } = getSettings();
-    const cleanId = extractSpreadsheetId(spreadsheetId);
-    if (!webAppUrl) throw new Error('Configura la URL de cocadas_backend.gs en Admin.');
+    const { webAppUrl } = getSettings();
+    if (!webAppUrl) throw new Error('Configura la URL /exec de cocadas_backend.gs.');
     const resp = await fetch(webAppUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ ...bodyObj, spreadsheetId: cleanId }),
+      body: JSON.stringify(bodyObj),
     });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
@@ -1365,10 +1358,9 @@
     return data;
   }
   async function gsGet(action) {
-    const { spreadsheetId, webAppUrl } = getSettings();
-    const cleanId = extractSpreadsheetId(spreadsheetId);
-    if (!webAppUrl) throw new Error('Configura la URL de cocadas_backend.gs en Admin.');
-    const resp = await fetch(`${webAppUrl}?action=${encodeURIComponent(action)}&spreadsheetId=${encodeURIComponent(cleanId)}`);
+    const { webAppUrl } = getSettings();
+    if (!webAppUrl) throw new Error('Configura la URL /exec de cocadas_backend.gs.');
+    const resp = await fetch(`${webAppUrl}?action=${encodeURIComponent(action)}`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     if (data && data.ok === false) throw new Error(data.error || 'Error en Apps Script');
@@ -1471,7 +1463,6 @@
 
   function renderLoginConnectionBox() {
     const s = getSettings();
-    $('login-sheet-id').value = s.spreadsheetId || '';
     $('login-webapp-url').value = s.webAppUrl || '';
     const connected = !!s.webAppUrl;
     const badge = $('login-conn-badge');
@@ -1486,20 +1477,19 @@
 
   async function connectAndSyncOnLogin(silent = false) {
     const cfg = getSettings();
-    const cleanId = extractSpreadsheetId($('login-sheet-id')?.value || cfg.spreadsheetId);
     const url = ($('login-webapp-url')?.value || cfg.webAppUrl || '').trim();
     if (!url) { if (!silent) toast('Pega la URL /exec del Web App.'); return false; }
-    if ($('login-sheet-id')) $('login-sheet-id').value = cleanId;
-    save(KEYS.settings, { spreadsheetId: cleanId, webAppUrl: url });
+    save(KEYS.settings, { webAppUrl: url, sheetName: cfg.sheetName || '', sheetUrl: cfg.sheetUrl || '' });
     if (!silent) $('login-status').textContent = 'Conectando y descargando usuarios...';
     try {
       const ping = await gsGet('ping');
+      save(KEYS.settings, { webAppUrl: url, sheetName: ping.sheetName || '', sheetUrl: ping.sheetUrl || '' });
       const usersRes = await gsGet('getUsers');
       const count = await parseAndSaveRemoteUsers(usersRes.values || []);
       const activeNames = getUsers().filter(u => !u.deleted).map(u => u.username).join(', ');
       if (!silent) {
-        $('login-status').textContent = `✓ Conectado (${ping.app}) · ${count} usuario(s) locales: ${activeNames || 'ninguno'}`;
-        toast(`✓ Sincronizados ${count} usuario(s) localmente.`);
+        $('login-status').textContent = `✓ Conectado (${ping.sheetName || ping.app}) · ${count} usuario(s) locales: ${activeNames || 'ninguno'}`;
+        toast(`✓ Sincronizados ${count} usuario(s) desde ${ping.sheetName || 'Google Sheets'}.`);
       }
       renderLoginConnectionBox();
       checkLoginMode();
@@ -2418,10 +2408,16 @@
     if (!isAdmin) return;
 
     const s = getSettings();
-    $('cfg-spreadsheet-id').value = s.spreadsheetId || '';
     $('cfg-webapp-url').value = s.webAppUrl || '';
+    if ($('cfg-sheet-linked')) {
+      $('cfg-sheet-linked').innerHTML = s.sheetName
+        ? `Hoja vinculada: <strong>${esc(s.sheetName)}</strong>`
+        : 'Hoja vinculada: automática desde el script.';
+    }
     const badge = $('conn-badge');
-    badge.textContent = s.webAppUrl ? 'Configurado' : 'Sin configurar';
+    badge.innerHTML = s.webAppUrl
+      ? `<span class="net-dot" style="width:7px;height:7px;margin-right:4px;vertical-align:middle;"></span>Online`
+      : 'Sin configurar';
     badge.className = 'status-pill ' + (s.webAppUrl ? 'pill-ok' : 'pill-warn');
 
     const lastSync = localStorage.getItem(KEYS.lastUsersSync);
@@ -2595,11 +2591,10 @@
 
     // Admin
     const saveGoogleConfigFromInputs = () => {
-      const cleanId = extractSpreadsheetId($('cfg-spreadsheet-id').value);
       const url = $('cfg-webapp-url').value.trim();
-      $('cfg-spreadsheet-id').value = cleanId;
-      save(KEYS.settings, { spreadsheetId: cleanId, webAppUrl: url });
-      return { spreadsheetId: cleanId, webAppUrl: url };
+      const prev = getSettings();
+      save(KEYS.settings, { webAppUrl: url, sheetName: prev.sheetName || '', sheetUrl: prev.sheetUrl || '' });
+      return { webAppUrl: url };
     };
     $('btn-save-google').onclick = () => {
       saveGoogleConfigFromInputs();
@@ -2613,7 +2608,9 @@
       try {
         toast('Probando conexión...');
         const res = await gsGet('ping');
-        toast(`✓ Conectado: ${res.app} | Drive: ${res.driveFolderName}`);
+        save(KEYS.settings, { webAppUrl: cfg.webAppUrl, sheetName: res.sheetName || '', sheetUrl: res.sheetUrl || '' });
+        renderAdmin();
+        toast(`✓ Conectado: ${res.sheetName || res.app} | Drive: ${res.driveFolderName}`);
       } catch (err) { toast('Error: ' + err.message); }
     };
     $('btn-sync-users').onclick = syncUsersWithCloud;
