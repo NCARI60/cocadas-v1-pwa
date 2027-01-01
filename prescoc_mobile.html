@@ -536,7 +536,7 @@
       <div class="login-brand">
         <div class="login-logo">C</div>
         <h1>Cocadas V 1.0</h1>
-        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.4</span></p>
+        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.5</span></p>
         <div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surface-alt);border:1px solid var(--border);">
           <span id="login-net-dot" class="net-dot"></span>
           <span id="login-net-label">Verificando conexión...</span>
@@ -1405,16 +1405,157 @@
     }
   }
 
+  async function parseAndSaveRemoteRecords(rows) {
+    if (!Array.isArray(rows) || !rows.length) return 0;
+    const local = getRecords();
+    const byKey = new Map(local.map(r => [`${String(r.vehicleCode).toUpperCase()}|${Number(r.gestion || 0)}|${Number(r.weekNumber)}`, r]));
+
+    for (const row of rows) {
+      if (!Array.isArray(row) || row.length < 7) continue;
+      const code = String(row[5] || '').trim().toUpperCase();
+      const weekNum = Number(row[26] || 0);
+      const gestion = Number(row[27] || 2027);
+      if (!code || !weekNum) continue;
+      const key = `${code}|${gestion}|${weekNum}`;
+      const existing = byKey.get(key);
+      // Do not overwrite unsynced local edits
+      if (existing && existing.pendingSync) continue;
+      const rec = {
+        historyId: String(row[0] || existing?.historyId || uid()),
+        id: String(row[1] || existing?.id || uid()),
+        capturedUtc: row[2] || new Date().toISOString(),
+        date: row[3] || '',
+        time: row[4] || '',
+        vehicleCode: code,
+        horometro: row[6] !== '' ? row[6] : '',
+        p1: row[7] ?? '', re1: row[8] ?? '', ri1: row[9] ?? '',
+        p2: row[10] ?? '', re2: row[11] ?? '', ri2: row[12] ?? '',
+        p3: row[13] ?? '', re3: row[14] ?? '', ri3: row[15] ?? '',
+        p4: row[16] ?? '', re4: row[17] ?? '', ri4: row[18] ?? '',
+        p5: row[19] ?? '', re5: row[20] ?? '', ri5: row[21] ?? '',
+        p6: row[22] ?? '', re6: row[23] ?? '', ri6: row[24] ?? '',
+        observations: row[25] || '',
+        weekNumber: weekNum,
+        gestion: gestion,
+        registrarId: row[28] || '',
+        registrarName: existing?.registrarName || row[28] || '',
+        turno: row[29] || 'Turno Dia',
+        updatedAtUtc: row[30] || new Date().toISOString(),
+        rawRems: existing?.rawRems,
+        remCount: existing?.remCount,
+        pendingSync: false,
+      };
+      byKey.set(key, rec);
+    }
+    const merged = Array.from(byKey.values());
+    saveRecords(merged);
+    return merged.length;
+  }
+
+  async function parseAndSaveRemoteCortes(rows) {
+    if (!Array.isArray(rows) || !rows.length) return 0;
+    const local = getCortes();
+    const byId = new Map(local.map(c => [String(c.id), c]));
+    for (const row of rows) {
+      if (!Array.isArray(row) || row.length < 6) continue;
+      const id = String(row[0] || '').trim();
+      if (!id) continue;
+      const existing = byId.get(id);
+      if (existing && existing.pendingSync) continue;
+      byId.set(id, {
+        id,
+        date: row[1] || '',
+        time: row[2] || '',
+        timezone: row[3] || '',
+        vehicleCode: String(row[4] || '').toUpperCase(),
+        position: row[5] || '',
+        depth: row[6] ?? '',
+        length: row[7] ?? '',
+        lat: row[8] !== '' ? Number(row[8]) : null,
+        lng: row[9] !== '' ? Number(row[9]) : null,
+        observations: row[10] || '',
+        user: row[11] || '',
+        driveFolderUrl: row[12] || '',
+        photoUrls: row[13] ? String(row[13]).split('\n').filter(Boolean) : [],
+        kmzUrl: row[14] || '',
+        photos: existing?.photos || [],
+        pendingSync: false,
+        createdUtc: row[15] || new Date().toISOString(),
+      });
+    }
+    const merged = Array.from(byId.values()).sort((a, b) => (b.createdUtc || '').localeCompare(a.createdUtc || ''));
+    saveCortes(merged);
+    return merged.length;
+  }
+
+  async function parseAndSaveRemoteCalendar(rows) {
+    if (!Array.isArray(rows) || !rows.length) return 0;
+    const weeks = rows.map(r => ({
+      gestion: Number(r[0] || 2027),
+      weekNumber: Number(r[1] || 0),
+      start: String(r[2] || '').trim(),
+      end: String(r[3] || '').trim(),
+    })).filter(w => w.weekNumber > 0 && w.start && w.end);
+    if (weeks.length) {
+      save(KEYS.weeks, weeks);
+      return weeks.length;
+    }
+    return 0;
+  }
+
   async function syncUsersWithCloud() {
     if (!navigator.onLine) { toast('Sin internet. Usuarios en caché local.'); return; }
+    if (!getSettings().webAppUrl) { toast('Configura la URL /exec del Web App.'); return; }
     try {
+      toast('Sincronizando usuarios...');
       const localUsers = getUsers();
-      const res = await gsPost({ action: 'syncUsers', users: localUsers });
+      const res = localUsers.length
+        ? await gsPost({ action: 'syncUsers', users: localUsers })
+        : await gsGet('getUsers');
       const count = await parseAndSaveRemoteUsers(res.values || []);
-      toast(`Usuarios sincronizados localmente (${count}).`);
+      const names = getUsers().filter(u => !u.deleted).map(u => u.username).join(', ');
+      toast(`✓ Usuarios sincronizados (${count}): ${names}`);
       renderAdmin();
     } catch (err) {
-      toast('Error al sincronizar usuarios: ' + err.message);
+      toast('Error sync usuarios: ' + err.message);
+    }
+  }
+
+  async function syncAllData(silent = false) {
+    if (!navigator.onLine) { if (!silent) toast('Sin internet. Modo offline activo.'); return; }
+    if (!getSettings().webAppUrl) { if (!silent) toast('Configura la URL /exec del Web App.'); return; }
+    try {
+      if (!silent) toast('Sincronizando toda la información...');
+      // 1. Usuarios (bidireccional)
+      const localUsers = getUsers();
+      const uRes = localUsers.length
+        ? await gsPost({ action: 'syncUsers', users: localUsers })
+        : await gsGet('getUsers');
+      const uCount = await parseAndSaveRemoteUsers(uRes.values || []);
+
+      // 2. Registros de cocadas (subir pendientes + descargar todos)
+      await syncRecordsToCloud();
+      const rRes = await gsGet('getRecords');
+      const rCount = await parseAndSaveRemoteRecords(rRes.values || []);
+
+      // 3. Cortes (subir pendientes + descargar todos)
+      const pCor = getCortes().filter(c => c.pendingSync);
+      for (const c of pCor) { await uploadCorteToCloud(c); }
+      const cRes = await gsGet('getCortes');
+      const cCount = await parseAndSaveRemoteCortes(cRes.values || []);
+
+      // 4. Caminos (subir pendientes)
+      const pCam = getPhotos().filter(p => p.pendingSync);
+      for (const p of pCam) { await uploadCaminoToCloud(p); }
+
+      // 5. Calendario semanal
+      const calRes = await gsGet('getCalendar');
+      await parseAndSaveRemoteCalendar(calRes.values || []);
+
+      renderAll();
+      if (!silent) toast(`✓ Todo sincronizado · Usuarios: ${uCount} | Registros: ${rCount} | Cortes: ${cCount}`);
+    } catch (err) {
+      if (!silent) toast('Error sync general: ' + err.message);
     }
   }
 
@@ -1505,19 +1646,7 @@
 
   function syncInBackground() {
     if (!navigator.onLine || !getSettings().webAppUrl) return;
-    setTimeout(async () => {
-      try {
-        const res = await gsGet('getUsers');
-        await parseAndSaveRemoteUsers(res.values || []);
-        const pendingRecs = getRecords().filter(r => r.pendingSync);
-        if (pendingRecs.length) await syncRecordsToCloud();
-        const pendingCortes = getCortes().filter(c => c.pendingSync);
-        if (pendingCortes.length) await syncPendingCortes();
-        const pendingCaminos = getPhotos().filter(p => p.pendingSync);
-        if (pendingCaminos.length) await syncPendingCaminos();
-        renderBadges();
-      } catch { /* silent background sync */ }
-    }, 800);
+    setTimeout(() => { syncAllData(true); }, 600);
   }
 
   function checkLoginMode() {
@@ -2497,7 +2626,7 @@
     $('btn-login').onclick = handleLogin;
     $('login-pass').onkeydown = e => { if (e.key === 'Enter') handleLogin(); };
     $('btn-logout').onclick = logout;
-    $('btn-header-sync').onclick = () => { syncRecordsToCloud(); syncPendingCortes(); };
+    $('btn-header-sync').onclick = () => syncAllData(false);
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.onclick = () => switchTab(btn.dataset.tab);
@@ -2658,11 +2787,17 @@
       }
       saveUsers(users);
       if (navigator.onLine && getSettings().webAppUrl) {
-        gsPost({ action: 'saveUser', user: savedUser }).catch(() => {});
+        try {
+          await gsPost({ action: 'saveUser', user: savedUser });
+          toast('✓ Usuario guardado en local y Google Sheets.');
+        } catch (err) {
+          toast('Guardado local, error al subir a Sheets: ' + err.message);
+        }
+      } else {
+        toast('Usuario guardado localmente (pendiente de subir a Sheets).');
       }
       $('btn-new-user').click();
       renderAdmin();
-      toast('Usuario guardado (local + Sheets).');
     };
     $('btn-del-user').onclick = () => {
       if (!state.selectedAdminUserId) return;

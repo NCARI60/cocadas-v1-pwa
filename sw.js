@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cocadas-v1-cache-v4';
+const CACHE_NAME = 'cocadas-v1-cache-v5';
 const APP_SHELL = [
   './index.html',
   './prescoc_mobile.html',
