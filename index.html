@@ -578,7 +578,7 @@
     #camera-video {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       background: #000;
     }
     .cam-top {
@@ -641,7 +641,7 @@
       <div class="login-brand">
         <div class="login-logo">C</div>
         <h1>Cocadas V 1.0</h1>
-        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.11</span></p>
+        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.12</span></p>
         <div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surface-alt);border:1px solid var(--border);">
           <span id="login-net-dot" class="net-dot"></span>
           <span id="login-net-label">Verificando conexión...</span>
@@ -2414,7 +2414,7 @@
     return maxNum + 1;
   }
 
-  function compressImage(file, maxH = 1600, quality = 0.88) {
+  function compressImage(file, maxSide = 1600, quality = 0.88) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = reject;
@@ -2422,16 +2422,16 @@
         const img = new Image();
         img.onerror = reject;
         img.onload = () => {
-          const outW = Math.round(maxH * 3 / 4); // 1200
-          const outH = maxH;                     // 1600
+          // Girar 90° a la izquierda ÍNTEGRAMENTE sin recortar ni perder relación de aspecto
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const dw = Math.round(img.width * scale);
+          const dh = Math.round(img.height * scale);
           const c = document.createElement('canvas');
-          c.width = outW; c.height = outH;
+          c.width = dh;
+          c.height = dw;
           const ctx = c.getContext('2d');
-          // Rotación automática de 90° a la izquierda si es horizontal
-          ctx.translate(outW / 2, outH / 2);
+          ctx.translate(c.width / 2, c.height / 2);
           ctx.rotate(-Math.PI / 2);
-          const scale = Math.max(outH / img.width, outW / img.height);
-          const dw = img.width * scale, dh = img.height * scale;
           ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
           resolve(c.toDataURL('image/jpeg', quality));
         };
@@ -3187,20 +3187,19 @@
     fl.classList.add('flash');
     setTimeout(() => fl.classList.remove('flash'), 90);
 
-    // Alta calidad 4:3 vertical (1200x1600, JPEG 0.88) con rotación automática -90°
+    // Girar ÍNTEGRAMENTE sin recortar (manteniendo tamaño 4:3 completo y alta calidad JPEG 0.88)
     const vw = video.videoWidth, vh = video.videoHeight;
     const rad = (camRotationDeg * Math.PI) / 180;
     const swap = Math.abs(camRotationDeg % 180) === 90;
-    const outW = 1200, outH = 1600;
+    const scale = Math.min(1, 1600 / Math.max(vw, vh));
+    const dw = Math.round(vw * scale);
+    const dh = Math.round(vh * scale);
     const c = document.createElement('canvas');
-    c.width = outW; c.height = outH;
+    c.width = swap ? dh : dw;
+    c.height = swap ? dw : dh;
     const ctx = c.getContext('2d');
-    ctx.translate(outW / 2, outH / 2);
+    ctx.translate(c.width / 2, c.height / 2);
     ctx.rotate(rad);
-    const scale = swap
-      ? Math.max(outH / vw, outW / vh)
-      : Math.max(outW / vw, outH / vh);
-    const dw = vw * scale, dh = vh * scale;
     ctx.drawImage(video, -dw / 2, -dh / 2, dw, dh);
     const dataUrl = c.toDataURL('image/jpeg', 0.88);
     const gps = state.liveGps ? { ...state.liveGps } : null;
