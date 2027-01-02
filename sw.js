@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cocadas-v1-cache-v6';
+const CACHE_NAME = 'cocadas-v1-cache-v7';
 const APP_SHELL = [
   './index.html',
   './prescoc_mobile.html',
@@ -11,7 +11,13 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).catch(() => {})
   );
-  self.skipWaiting();
+  // No skipWaiting() automático para que el banner "Actualizar ahora" controle la recarga limpia
+});
+
+self.addEventListener('message', event => {
+  if (event.data === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', event => {
@@ -29,7 +35,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || url.includes('script.google.com') || url.includes('googleapis.com')) {
     return;
   }
-  // Network-first for HTML so GitHub Pages updates always appear immediately
+  // Network-first para HTML para detectar nuevas versiones de GitHub Pages
   if (req.mode === 'navigate' || url.endsWith('.html') || url.endsWith('/')) {
     event.respondWith(
       fetch(req).then(resp => {
