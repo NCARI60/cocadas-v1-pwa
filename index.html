@@ -562,7 +562,18 @@
       z-index: 110;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      align-items: center;
+      justify-content: center;
+    }
+    .cam-frame {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 3 / 4;
+      max-height: 70dvh;
+      overflow: hidden;
+      background: #111;
+      border-radius: 10px;
     }
     #camera-video {
       width: 100%;
@@ -630,7 +641,7 @@
       <div class="login-brand">
         <div class="login-logo">C</div>
         <h1>Cocadas V 1.0</h1>
-        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.7</span></p>
+        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.8</span></p>
         <div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surface-alt);border:1px solid var(--border);">
           <span id="login-net-dot" class="net-dot"></span>
           <span id="login-net-label">Verificando conexión...</span>
@@ -1088,7 +1099,9 @@
     <span id="cam-gps-label">📍 GPS...</span>
     <span id="cam-shot-count" style="background:rgba(46,125,50,0.9);padding:3px 9px;border-radius:99px;">0 fotos</span>
   </div>
-  <video id="camera-video" autoplay playsinline muted></video>
+  <div class="cam-frame">
+    <video id="camera-video" autoplay playsinline muted></video>
+  </div>
   <div class="cam-bottom">
     <div id="cam-thumbs" class="thumb-strip" style="min-height:4px;"></div>
     <div class="cam-controls">
@@ -2311,7 +2324,7 @@
     });
   }
 
-  function compressImage(file, maxDim = 800, quality = 0.68) {
+  function compressImage(file, maxH = 800, quality = 0.72) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = reject;
@@ -2319,13 +2332,25 @@
         const img = new Image();
         img.onerror = reject;
         img.onload = () => {
-          let w = img.width, h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          // Forzar orientación vertical (3:4 / 4:3 vertical) al exportar
+          const outW = Math.round(maxH * 3 / 4); // 600
+          const outH = maxH;                     // 800
+          const c = document.createElement('canvas');
+          c.width = outW; c.height = outH;
+          const ctx = c.getContext('2d');
+          if (img.width > img.height) {
+            // Si la foto está horizontal/inclinada, rotar 90° a vertical
+            ctx.translate(outW / 2, outH / 2);
+            ctx.rotate(Math.PI / 2);
+            const scale = Math.max(outH / img.width, outW / img.height);
+            const dw = img.width * scale, dh = img.height * scale;
+            ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+          } else {
+            // Recorte centrado exacto 3:4 vertical
+            const scale = Math.max(outW / img.width, outH / img.height);
+            const dw = img.width * scale, dh = img.height * scale;
+            ctx.drawImage(img, (outW - dw) / 2, (outH - dh) / 2, dw, dh);
           }
-          const c = document.createElement('canvas'); c.width = w; c.height = h;
-          c.getContext('2d').drawImage(img, 0, 0, w, h);
           resolve(c.toDataURL('image/jpeg', quality));
         };
         img.src = reader.result;
@@ -3053,16 +3078,24 @@
     fl.classList.add('flash');
     setTimeout(() => fl.classList.remove('flash'), 90);
 
-    const maxDim = 800;
-    let w = video.videoWidth, h = video.videoHeight;
-    if (w > maxDim || h > maxDim) {
-      if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-      else { w = Math.round(w * maxDim / h); h = maxDim; }
-    }
+    // Formato exacto 4:3 vertical (600x800): si el celular está inclinado/horizontal, rota 90° a vertical
+    const outW = 600, outH = 800;
+    const vw = video.videoWidth, vh = video.videoHeight;
     const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    c.getContext('2d').drawImage(video, 0, 0, w, h);
-    const dataUrl = c.toDataURL('image/jpeg', 0.68);
+    c.width = outW; c.height = outH;
+    const ctx = c.getContext('2d');
+    if (vw > vh) {
+      ctx.translate(outW / 2, outH / 2);
+      ctx.rotate(Math.PI / 2);
+      const scale = Math.max(outH / vw, outW / vh);
+      const dw = vw * scale, dh = vh * scale;
+      ctx.drawImage(video, -dw / 2, -dh / 2, dw, dh);
+    } else {
+      const scale = Math.max(outW / vw, outH / vh);
+      const dw = vw * scale, dh = vh * scale;
+      ctx.drawImage(video, (outW - dw) / 2, (outH - dh) / 2, dw, dh);
+    }
+    const dataUrl = c.toDataURL('image/jpeg', 0.72);
     const gps = state.liveGps ? { ...state.liveGps } : null;
     camCaptured.push({ dataUrl, gps, ts: new Date() });
 
