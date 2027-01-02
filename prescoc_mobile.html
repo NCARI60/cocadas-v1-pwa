@@ -641,7 +641,7 @@
       <div class="login-brand">
         <div class="login-logo">C</div>
         <h1>Cocadas V 1.0</h1>
-        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.8</span></p>
+        <p>Inspección de neumáticos y cortes · <span style="font-weight:700;">v1.0.9</span></p>
         <div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surface-alt);border:1px solid var(--border);">
           <span id="login-net-dot" class="net-dot"></span>
           <span id="login-net-label">Verificando conexión...</span>
@@ -1535,6 +1535,35 @@
     }
   }
 
+  const isPressureRequired = cls => String(cls || '').toLowerCase().includes('no presion');
+
+  function normalizeSheetDate(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+    const d = new Date(s);
+    if (!isNaN(d)) return fmtDateISO(d);
+    return '';
+  }
+
+  function normalizeSheetTime(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    // Match HH:mm(:ss) with optional AM/PM
+    const m = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(a\.?\s*m\.?|p\.?\s*m\.?|am|pm)?/i);
+    if (m) {
+      let hh = Number(m[1]);
+      const mm = m[2];
+      const ap = (m[3] || '').toLowerCase().replace(/[\s.]/g, '');
+      if (ap === 'pm' && hh < 12) hh += 12;
+      if (ap === 'am' && hh === 12) hh = 0;
+      return `${String(hh).padStart(2, '0')}:${mm}`;
+    }
+    return '';
+  }
+
   async function parseAndSaveRemoteRecords(rows) {
     if (!Array.isArray(rows) || !rows.length) return 0;
     const local = getRecords();
@@ -1554,8 +1583,8 @@
         historyId: String(row[0] || existing?.historyId || uid()),
         id: String(row[1] || existing?.id || uid()),
         capturedUtc: row[2] || new Date().toISOString(),
-        date: row[3] || '',
-        time: row[4] || '',
+        date: normalizeSheetDate(row[3]),
+        time: normalizeSheetTime(row[4]),
         vehicleCode: code,
         horometro: row[6] !== '' ? row[6] : '',
         p1: row[7] ?? '', re1: row[8] ?? '', ri1: row[9] ?? '',
@@ -1651,6 +1680,31 @@
     }
   }
 
+  async function parseAndSaveRemoteVehicles(rows) {
+    if (!Array.isArray(rows) || !rows.length) return 0;
+    const parsed = rows
+      .filter(r => Array.isArray(r) && r[0] && String(r[0]).toUpperCase() !== 'CODIGO')
+      .map(r => ({
+        code: String(r[0]).trim().toUpperCase(),
+        classification: String(r[1] || 'Presion ITRACK - 6 Posiciones').trim(),
+      }));
+    if (parsed.length) {
+      saveVehicles(parsed);
+      initCorteDefaults();
+      return parsed.length;
+    }
+    return 0;
+  }
+
+  async function syncVehiclesToCloud() {
+    if (!navigator.onLine || !getSettings().webAppUrl) return;
+    try {
+      await gsPost({ action: 'saveVehicles', vehicles: getVehicles() });
+    } catch (err) {
+      toast('Error al sincronizar equipos: ' + err.message);
+    }
+  }
+
   async function syncAllData(silent = false) {
     if (!navigator.onLine) { if (!silent) toast('Sin internet. Modo offline activo.'); return; }
     if (!getSettings().webAppUrl) { if (!silent) toast('Configura la URL /exec del Web App.'); return; }
@@ -1663,27 +1717,35 @@
         : await gsGet('getUsers');
       const uCount = await parseAndSaveRemoteUsers(uRes.values || []);
 
-      // 2. Registros de cocadas (subir pendientes + descargar todos)
+      // 2. Equipos y clasificaciones (nube <-> local)
+      const vRes = await gsGet('getVehicles');
+      if (Array.isArray(vRes.values) && vRes.values.length > 0) {
+        await parseAndSaveRemoteVehicles(vRes.values);
+      } else {
+        await gsPost({ action: 'saveVehicles', vehicles: getVehicles() });
+      }
+
+      // 3. Registros de cocadas (subir pendientes + descargar todos)
       await syncRecordsToCloud();
       const rRes = await gsGet('getRecords');
       const rCount = await parseAndSaveRemoteRecords(rRes.values || []);
 
-      // 3. Cortes (subir pendientes + descargar todos)
+      // 4. Cortes (subir pendientes + descargar todos)
       const pCor = getCortes().filter(c => c.pendingSync);
       for (const c of pCor) { await uploadCorteToCloud(c); }
       const cRes = await gsGet('getCortes');
       const cCount = await parseAndSaveRemoteCortes(cRes.values || []);
 
-      // 4. Caminos (subir pendientes)
+      // 5. Caminos (subir pendientes)
       const pCam = getPhotos().filter(p => p.pendingSync);
       for (const p of pCam) { await uploadCaminoToCloud(p); }
 
-      // 5. Calendario semanal
+      // 6. Calendario semanal
       const calRes = await gsGet('getCalendar');
       await parseAndSaveRemoteCalendar(calRes.values || []);
 
       renderAll();
-      if (!silent) toast(`✓ Todo sincronizado · Usuarios: ${uCount} | Registros: ${rCount} | Cortes: ${cCount}`);
+      if (!silent) toast(`✓ Todo sincronizado · Usuarios: ${uCount} | Equipos: ${getVehicles().length} | Registros: ${rCount} | Cortes: ${cCount}`);
     } catch (err) {
       if (!silent) toast('Error sync general: ' + err.message);
     }
@@ -1966,12 +2028,13 @@
   function evaluateRecordCompleteness(rec, vehicle) {
     if (!rec) return 'miss';
     const n = tireCountForClass(vehicle.classification);
+    const reqP = isPressureRequired(vehicle.classification);
     let filledCount = 0;
     for (let i = 1; i <= n; i++) {
       const hasP = rec['p'+i] !== '' && rec['p'+i] != null;
       const hasE = rec['re'+i] !== '' && rec['re'+i] != null;
       const hasI = rec['ri'+i] !== '' && rec['ri'+i] != null;
-      if (hasP && hasE && hasI) filledCount++;
+      if (hasE && hasI && (!reqP || hasP)) filledCount++;
     }
     if (filledCount === n && rec.horometro !== '' && rec.horometro != null) return 'ok';
     return 'warn';
@@ -2098,7 +2161,7 @@
             <span id="avg-badge-${i}" class="avg-badge">Prom: -/-</span>
           </div>
           <div class="field" style="margin-bottom:6px;">
-            <label>Presión ${i} (PSI)</label>
+            <label>Presión ${i} (PSI) — ${isPressureRequired(vehicle.classification) ? '<strong style="color:var(--danger);">obligatorio</strong>' : 'opcional (ITRACK)'}</label>
             <input id="ed-p${i}" class="psi-input" type="number" step="0.1" inputmode="decimal" placeholder="PSI" value="${esc(psiVal)}" />
           </div>
           <div class="rem-row" style="margin-top:2px;">
@@ -2143,8 +2206,8 @@
     const now = new Date();
     $('ed-title').textContent = `Equipo ${vehicleCode}`;
     $('ed-subtitle').textContent = `${vehicle.classification} · Gestión ${curW.gestion} · Semana ${curW.weekNumber}`;
-    $('ed-date').value = rec?.date || fmtDateISO(now);
-    $('ed-time').value = rec?.time || fmtTimeHM(now);
+    $('ed-date').value = normalizeSheetDate(rec?.date) || fmtDateISO(now);
+    $('ed-time').value = normalizeSheetTime(rec?.time) || fmtTimeHM(now);
     $('ed-horometro').value = rec?.horometro ?? '';
     $('ed-turno').value = rec?.turno || (now.getHours() >= 6 && now.getHours() < 18 ? 'Turno Dia' : 'Turno Noche');
     $('ed-obs').value = rec?.observations || '';
@@ -2339,9 +2402,9 @@
           c.width = outW; c.height = outH;
           const ctx = c.getContext('2d');
           if (img.width > img.height) {
-            // Si la foto está horizontal/inclinada, rotar 90° a vertical
+            // Si la foto está horizontal/inclinada, rotar 90° a la IZQUIERDA (vertical correcta)
             ctx.translate(outW / 2, outH / 2);
-            ctx.rotate(Math.PI / 2);
+            ctx.rotate(-Math.PI / 2);
             const scale = Math.max(outH / img.width, outW / img.height);
             const dw = img.width * scale, dh = img.height * scale;
             ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
@@ -3007,7 +3070,8 @@
       initCorteDefaults();
       $('btn-new-veh').click();
       renderAll();
-      toast('Equipo guardado.');
+      toast('Equipo guardado (local + nube).');
+      syncVehiclesToCloud();
     };
     $('btn-del-veh').onclick = () => {
       if (!state.selectedAdminVehCode || !confirm(`¿Eliminar ${state.selectedAdminVehCode}?`)) return;
@@ -3015,6 +3079,7 @@
       initCorteDefaults();
       $('btn-new-veh').click();
       renderAll();
+      syncVehiclesToCloud();
     };
 
     $('btn-export-backup').onclick = () => {
@@ -3085,8 +3150,9 @@
     c.width = outW; c.height = outH;
     const ctx = c.getContext('2d');
     if (vw > vh) {
+      // Rotar 90° a la IZQUIERDA para mantener orientación vertical correcta
       ctx.translate(outW / 2, outH / 2);
-      ctx.rotate(Math.PI / 2);
+      ctx.rotate(-Math.PI / 2);
       const scale = Math.max(outH / vw, outW / vh);
       const dw = vw * scale, dh = vh * scale;
       ctx.drawImage(video, -dw / 2, -dh / 2, dw, dh);

@@ -28,6 +28,7 @@ const CONFIG = {
     USERS_HISTORY: 'HISTORICO_USUARIOS',
     CORTES: 'CORTES',
     CAMINOS: 'CAMINOS',
+    VEHICLES: 'EQUIPOS',
     CALENDAR: 'CALENDARIO_SEMANAS',
   },
 };
@@ -134,6 +135,10 @@ function doGet(e) {
       return jsonResponse_({ ok: true, values: getSheetDataRows_(ss, CONFIG.SHEETS.CALENDAR) });
     }
 
+    if (action === 'getVehicles') {
+      return jsonResponse_({ ok: true, values: getSheetDataRows_(ss, CONFIG.SHEETS.VEHICLES) });
+    }
+
     return jsonResponse_({ ok: false, error: 'Acción GET no soportada: ' + action });
   } catch (err) {
     return jsonResponse_({ ok: false, error: String(err) });
@@ -188,6 +193,11 @@ function doPost(e) {
       return jsonResponse_({ ok: true, ...result });
     }
 
+    if (action === 'saveVehicles') {
+      const result = saveVehicles_(ss, payload.vehicles || []);
+      return jsonResponse_({ ok: true, ...result });
+    }
+
     if (action === 'logEvent') {
       logUserHistory_(ss, payload.event || 'EVENTO', payload.username || '', payload.detail || '');
       return jsonResponse_({ ok: true });
@@ -234,6 +244,7 @@ function ensureAllSheets_(ss) {
   ensureSheet_(ss, CONFIG.SHEETS.USERS_HISTORY, ['FECHA_UTC', 'ACCION', 'USUARIO', 'DETALLE']);
   ensureSheet_(ss, CONFIG.SHEETS.CORTES, CORTE_HEADERS);
   ensureSheet_(ss, CONFIG.SHEETS.CAMINOS, CAMINO_HEADERS);
+  ensureSheet_(ss, CONFIG.SHEETS.VEHICLES, ['CODIGO', 'CLASIFICACION', 'ACTUALIZADO_UTC']);
   ensureSheet_(ss, CONFIG.SHEETS.CALENDAR, ['GESTION', 'SEMANA', 'FECHA_INICIO', 'FECHA_FIN']);
   ensureDefaultAdmin_(ss);
 }
@@ -566,6 +577,19 @@ function saveCalendar_(ss, weeks) {
   const rows = weeks.map(w => [w.gestion || '', w.weekNumber, w.start, w.end]);
   if (rows.length > 0) sh.getRange(2, 1, rows.length, 4).setValues(rows);
   return { saved: rows.length };
+}
+
+function saveVehicles_(ss, vehicles) {
+  const sh = ensureSheet_(ss, CONFIG.SHEETS.VEHICLES, ['CODIGO', 'CLASIFICACION', 'ACTUALIZADO_UTC']);
+  const lastRow = sh.getLastRow();
+  if (lastRow >= 2) sh.getRange(2, 1, lastRow - 1, 3).clearContent();
+  const now = new Date().toISOString();
+  const rows = (vehicles || [])
+    .filter(v => v && v.code)
+    .map(v => [String(v.code).trim().toUpperCase(), String(v.classification || 'Presion ITRACK - 6 Posiciones'), now]);
+  rows.sort((a, b) => a[0].localeCompare(b[0]));
+  if (rows.length > 0) sh.getRange(2, 1, rows.length, 3).setValues(rows);
+  return { saved: rows.length, values: rows };
 }
 
 /* ================= RESPONSE ================= */
