@@ -447,19 +447,12 @@ function saveCorteToCloud_(ss, corte, photos, kmzBase64) {
   if (!corte || !corte.id) throw new Error('Datos de corte inválidos.');
   const parent = getOrCreateParentFolder_();
   const safeName = `Corte_${corte.vehicleCode || 'EQ'}_Pos${corte.position || 'X'}_${corte.date || ''}_${corte.id.slice(0, 6)}`;
-  const folder = parent.createFolder(safeName);
+  const folder = getOrCreateSubfolder_(parent, 'Cortes');
   try {
     folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (e) { /* Algunas cuentas de Workspace restringen compartir público */ }
 
-  const photoUrls = [];
-  (photos || []).forEach((p, idx) => {
-    if (!p || !p.dataUrl) return;
-    const blob = dataUrlToBlob_(p.dataUrl, p.fileName || `corte_foto_${idx + 1}.jpg`, 'image/jpeg');
-    const file = folder.createFile(blob);
-    photoUrls.push(file.getUrl());
-  });
-
+  // Subir ÚNICAMENTE el archivo .kmz (ya incluye todas las fotos adentro)
   let kmzUrl = '';
   if (kmzBase64) {
     const kmzBlob = dataUrlToBlob_(kmzBase64, `${safeName}.kmz`, 'application/vnd.google-earth.kmz');
@@ -482,7 +475,7 @@ function saveCorteToCloud_(ss, corte, photos, kmzBase64) {
     corte.observations || '',
     corte.user || '',
     folder.getUrl(),
-    photoUrls.join('\n'),
+    'Empaquetado en KMZ',
     kmzUrl,
     new Date().toISOString(),
   ];
@@ -496,10 +489,10 @@ function saveCorteToCloud_(ss, corte, photos, kmzBase64) {
   if (foundRow > 0) sh.getRange(foundRow, 1, 1, CORTE_HEADERS.length).setValues([row]);
   else sh.appendRow(row);
 
-  logUserHistory_(ss, 'REGISTRO_CORTE', corte.user || '', `Equipo ${corte.vehicleCode} Pos ${corte.position} | Prof ${corte.depth}mm Long ${corte.length}cm`);
+  logUserHistory_(ss, 'REGISTRO_CORTE_KMZ', corte.user || '', `Equipo ${corte.vehicleCode} Pos ${corte.position} | ${safeName}.kmz`);
   return {
     folderUrl: folder.getUrl(),
-    photoUrls,
+    photoUrls: [],
     kmzUrl,
   };
 }
@@ -556,16 +549,30 @@ function saveCaminoKmzToCloud_(ss, folderName, kmzBase64, photoCount, user) {
   const parent = getOrCreateParentFolder_();
   const caminosRoot = getOrCreateSubfolder_(parent, 'Caminos');
   const safeFolder = String(folderName || 'General').replace(/[\\/:*?"<>|]/g, '_');
-  const subFolder = getOrCreateSubfolder_(caminosRoot, safeFolder);
   try {
-    subFolder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    caminosRoot.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (e) { /* noop */ }
   const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT-4', 'yyyyMMdd_HHmmss');
   const kmzName = `Caminos_${safeFolder}_${stamp}.kmz`;
   const kmzBlob = dataUrlToBlob_(kmzBase64, kmzName, 'application/vnd.google-earth.kmz');
-  const file = subFolder.createFile(kmzBlob);
+  const file = caminosRoot.createFile(kmzBlob);
+
+  // Registrar en hoja CAMINOS (solo el paquete .kmz, sin imágenes sueltas)
+  const sh = ensureSheet_(ss, CONFIG.SHEETS.CAMINOS, CAMINO_HEADERS);
+  sh.appendRow([
+    Utilities.getUuid(),
+    kmzName,
+    safeFolder,
+    new Date().toISOString(),
+    '', '', '',
+    user || '',
+    file.getUrl(),
+    caminosRoot.getUrl(),
+    new Date().toISOString(),
+  ]);
+
   logUserHistory_(ss, 'KMZ_CAMINOS_DRIVE', user || '', `Carpeta: ${safeFolder} | Fotos: ${photoCount || 0} | ${kmzName}`);
-  return { kmzUrl: file.getUrl(), folderUrl: subFolder.getUrl(), fileName: kmzName };
+  return { kmzUrl: file.getUrl(), folderUrl: caminosRoot.getUrl(), fileName: kmzName };
 }
 
 /* ================= CALENDAR ================= */
